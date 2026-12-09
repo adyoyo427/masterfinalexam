@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم - منصة الماستر - م / عمرو أحمد</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .glass { background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .btn-gradient { background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%); }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col justify-between">
+
+  <div class="max-w-4xl mx-auto w-full">
+    <!-- Auth Screen -->
+    <div id="adminAuth" class="glass rounded-2xl p-8 max-w-sm mx-auto space-y-4 my-12 text-center">
+      <h2 class="text-xl font-extrabold text-cyan-400">تسجيل دخول المعلم</h2>
+      <input type="password" id="adminPass" placeholder="كلمة المرور (الافتراضية: 1234)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+      <button onclick="loginAdmin()" class="w-full btn-gradient text-white font-bold py-2.5 rounded-xl text-sm">دخول اللوحة</button>
+    </div>
+
+    <!-- Admin Content -->
+    <div id="adminContent" class="hidden glass rounded-2xl p-6 md:p-8 space-y-6">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-4">
+        <h2 class="text-xl font-extrabold text-cyan-400">لوحة تحكم المعلم - م / عمرو أحمد</h2>
+        <a href="index.html" class="text-xs text-slate-400 hover:text-white">العودة لمنصة الطلاب ↩</a>
+      </div>
+
+      <div class="flex border-b border-slate-700 gap-4 text-sm font-bold">
+        <button onclick="switchAdminTab('questions')" id="tabQBtn" class="pb-2 border-b-2 border-cyan-400 text-cyan-400">إدارة الأسئلة</button>
+        <button onclick="switchAdminTab('students')" id="tabSBtn" class="pb-2 text-slate-400 hover:text-slate-200">سجل النتائج وتصدير Excel</button>
+      </div>
+
+      <!-- Tab 1: Questions -->
+      <div id="tabQuestions" class="space-y-6">
+        <form onsubmit="saveQuestion(event)" class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-4">
+          <h4 id="formTitle" class="text-sm font-bold text-cyan-300">إضافة سؤال جديد</h4>
+          <input type="hidden" id="editQIndex" value="-1">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select id="qGrade" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+              <option value="p4">رابع ابتدائي</option><option value="p5">خامس ابتدائي</option><option value="p6">سادس ابتدائي</option>
+              <option value="m1">أول إعدادي</option><option value="m2">ثاني إعدادي</option><option value="m3">ثالث إعدادي</option>
+            </select>
+            <input type="text" id="qUnit" required placeholder="اسم الوحدة" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+            <select id="qType" onchange="onQTypeChange()" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+              <option value="mcq">اختيار من متعدد</option>
+              <option value="tf">صح وخطأ</option>
+            </select>
+          </div>
+          <textarea id="qText" required rows="2" placeholder="اكتب نص السؤال..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"></textarea>
+          <div id="dynamicFields" class="space-y-2"></div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn-gradient text-white text-xs font-bold py-2 px-4 rounded-lg">حفظ السؤال</button>
+            <button type="button" onclick="resetForm()" class="bg-slate-800 text-slate-300 text-xs py-2 px-4 rounded-lg border border-slate-700">إلغاء</button>
+          </div>
+        </form>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 mb-2">قائمة الأسئلة الحالية</h4>
+          <div id="adminQList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Students Export -->
+      <div id="tabStudents" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h4 class="text-sm font-bold text-cyan-300">سجل نتائج الاختبارات</h4>
+          <button onclick="exportResultsToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1 shadow-md">
+            <span>📥</span> تحميل كملف Excel (.xlsx)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs text-slate-300">
+            <thead class="bg-slate-900 text-cyan-400 border-b border-slate-700">
+              <tr>
+                <th class="p-2">الاسم</th>
+                <th class="p-2">الهاتف</th>
+                <th class="p-2">الصف</th>
+                <th class="p-2">الدرجة</th>
+                <th class="p-2">التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="studentResultsBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_QUESTIONS = [
+      { grade: "m1", unit: "الوحدة الأولى", type: "mcq", text: "أي مما يلي يُعد من المكونات المادية (Hardware) للحاسوب؟", options: ["نظام التشغيل", "الشاشة", "برنامج المتصفح", "محرر النصوص"], correct: 1 },
+      { grade: "m1", unit: "الوحدة الأولى", type: "tf", text: "تعتبر وحدة المعالجة المركزية (CPU) هي العقل المدبر للحاسوب.", correct: true }
+    ];
+
+    let questions = JSON.parse(localStorage.getItem('master_ict_questions')) || DEFAULT_QUESTIONS;
+    let studentResults = JSON.parse(localStorage.getItem('master_ict_results')) || [];
+
+    function loginAdmin() {
+      if (document.getElementById('adminPass').value === '1234') {
+        document.getElementById('adminAuth').classList.add('hidden');
+        document.getElementById('adminContent').classList.remove('hidden');
+        onQTypeChange();
+        renderAdminQuestions();
+        renderStudentResults();
+      } else {
+        alert('كلمة المرور غير صحيحة.');
+      }
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById('tabQuestions').classList.add('hidden');
+      document.getElementById('tabStudents').classList.add('hidden');
+      document.getElementById('tabQBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
+      document.getElementById('tabSBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
+
+      if (tab === 'questions') {
+        document.getElementById('tabQuestions').classList.remove('hidden');
+        document.getElementById('tabQBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
+      } else {
+        document.getElementById('tabStudents').classList.remove('hidden');
+        document.getElementById('tabSBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
+      }
+    }
+
+    function onQTypeChange() {
+      const type = document.getElementById('qType').value;
+      const container = document.getElementById('dynamicFields');
+      container.innerHTML = '';
+      if (type === 'mcq') {
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="opt0" placeholder="الخيار 1" required class="bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white">
+            <input type="text" id="opt1" placeholder="الخيار 2" required class="bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white">
+            <input type="text" id="opt2" placeholder="الخيار 3" required class="bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white">
+            <input type="text" id="opt3" placeholder="الخيار 4" required class="bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white">
+          </div>
+          <select id="mcqCorrect" class="w-full bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white mt-1">
+            <option value="0">الإجابة الصحيحة: الخيار 1</option>
+            <option value="1">الإجابة الصحيحة: الخيار 2</option>
+            <option value="2">الإجابة الصحيحة: الخيار 3</option>
+            <option value="3">الإجابة الصحيحة: الخيار 4</option>
+          </select>`;
+      } else if (type === 'tf') {
+        container.innerHTML = `
+          <select id="tfCorrect" class="w-full bg-slate-900 border border-slate-700 p-1.5 rounded text-xs text-white">
+            <option value="true">الإجابة الصحيحة: صواب (✔)</option>
+            <option value="false">الإجابة الصحيحة: خطأ (✖)</option>
+          </select>`;
+      }
+    }
+
+    function saveQuestion(e) {
+      e.preventDefault();
+      const grade = document.getElementById('qGrade').value;
+      const unit = document.getElementById('qUnit').value.trim();
+      const type = document.getElementById('qType').value;
+      const text = document.getElementById('qText').value.trim();
+      const editIndex = parseInt(document.getElementById('editQIndex').value);
+
+      const qObj = { grade, unit, type, text };
+      if (type === 'mcq') {
+        qObj.options = [document.getElementById('opt0').value, document.getElementById('opt1').value, document.getElementById('opt2').value, document.getElementById('opt3').value];
+        qObj.correct = parseInt(document.getElementById('mcqCorrect').value);
+      } else if (type === 'tf') {
+        qObj.correct = document.getElementById('tfCorrect').value === 'true';
+      }
+
+      if (editIndex === -1) questions.push(qObj);
+      else questions[editIndex] = qObj;
+
+      localStorage.setItem('master_ict_questions', JSON.stringify(questions));
+      resetForm(); renderAdminQuestions();
+      alert('تم حفظ السؤال بنجاح!');
+    }
+
+    function renderAdminQuestions() {
+      const list = document.getElementById('adminQList');
+      list.innerHTML = '';
+      questions.forEach((q, idx) => {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-900/80 p-3 rounded-lg border border-slate-700 flex justify-between items-center text-xs';
+        div.innerHTML = `
+          <div><span class="text-cyan-400 font-bold">[${q.grade}]</span> <span class="text-slate-300 mr-1">${q.text}</span></div>
+          <div class="flex gap-2">
+            <button onclick="editQuestion(${idx})" class="text-amber-400 hover:underline">تعديل</button>
+            <button onclick="deleteQuestion(${idx})" class="text-red-400 hover:underline">حذف</button>
+          </div>`;
+        list.appendChild(div);
+      });
+    }
+
+    function editQuestion(idx) {
+      const q = questions[idx];
+      document.getElementById('editQIndex').value = idx;
+      document.getElementById('qGrade').value = q.grade;
+      document.getElementById('qUnit').value = q.unit;
+      document.getElementById('qType').value = q.type;
+      document.getElementById('qText').value = q.text;
+      onQTypeChange();
+      if (q.type === 'mcq') {
+        document.getElementById('opt0').value = q.options[0] || '';
+        document.getElementById('opt1').value = q.options[1] || '';
+        document.getElementById('opt2').value = q.options[2] || '';
+        document.getElementById('opt3').value = q.options[3] || '';
+        document.getElementById('mcqCorrect').value = q.correct;
+      } else if (q.type === 'tf') {
+        document.getElementById('tfCorrect').value = String(q.correct);
+      }
+      document.getElementById('formTitle').textContent = 'تعديل السؤال الحالي';
+    }
+
+    function deleteQuestion(idx) {
+      if (confirm('هل أنت تأكد من حذف السؤال؟')) {
+        questions.splice(idx, 1);
+        localStorage.setItem('master_ict_questions', JSON.stringify(questions));
+        renderAdminQuestions();
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('editQIndex').value = '-1';
+      document.getElementById('qText').value = '';
+      document.getElementById('formTitle').textContent = 'إضافة سؤال جديد';
+    }
+
+    function renderStudentResults() {
+      const tbody = document.getElementById('studentResultsBody');
+      tbody.innerHTML = '';
+      studentResults.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="p-2 font-bold text-slate-200">${r.name}</td>
+          <td class="p-2 text-slate-400">${r.phone}</td>
+          <td class="p-2 text-slate-400">${r.grade}</td>
+          <td class="p-2 font-bold text-cyan-400">${r.score} / ${r.total}</td>
+          <td class="p-2 text-slate-500">${r.date}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportResultsToExcel() {
+      if (studentResults.length === 0) { alert('لا توجد نتائج مسجلة لتصديرها!'); return; }
+      const rows = studentResults.map(r => ({
+        "اسم الطالب": r.name,
+        "رقم الواتساب": r.phone,
+        "الصف": r.grade,
+        "الدرجة": r.score,
+        "الإجمالي": r.total,
+        "النسبة المئوية": r.percentage,
+        "تاريخ الاختبار": r.date
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "النتائج");
+      XLSX.writeFile(wb, `نتائج_الماستر_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+  </script>
+</body>
+</html>
