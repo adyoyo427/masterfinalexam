@@ -65,6 +65,8 @@
               <option value="m1">الصف الأول الإعدادي</option>
               <option value="m2">الصف الثاني الإعدادي</option>
               <option value="m3">الصف الثالث الإعدادي</option>
+              <option value="s1">الأول الثانوي</option>
+              <option value="b2">ثانية بكالوريا</option>
             </select>
           </div>
           <div>
@@ -121,9 +123,6 @@
         <button onclick="sendToWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
           <span>📱</span> إرسال النتيجة عبر الواتساب
         </button>
-        <button onclick="restartQuiz()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-5 rounded-xl text-sm border border-slate-700 transition">
-          اختبار جديد 🔄
-        </button>
       </div>
     </section>
 
@@ -136,8 +135,8 @@
         </div>
 
         <div id="adminAuth" class="space-y-4 max-w-sm mx-auto py-8">
-          <input type="password" id="adminPass" placeholder="كلمة المرور (الافتراضية: 1234)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
-          <button onclick="loginAdmin()" class="w-full btn-gradient text-white font-bold py-2.5 rounded-xl text-sm">دخول</button>
+          <input type="password" id="adminPass" placeholder="أدخل كلمة مرور المعلم" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+          <button type="button" id="adminLoginBtn" onclick="loginAdmin()" class="w-full btn-gradient text-white font-bold py-2.5 rounded-xl text-sm">دخول</button>
         </div>
 
         <div id="adminContent" class="hidden space-y-6">
@@ -147,7 +146,6 @@
             <button onclick="switchAdminTab('students')" id="tabSBtn" class="pb-2 text-slate-400 hover:text-slate-200">سجل النتائج وتصدير Excel</button>
           </div>
 
-          <!-- Tab 1: Single Question + Bulk Delete -->
           <div id="tabQuestions" class="space-y-6">
             <form onsubmit="saveQuestion(event)" class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-4">
               <h4 id="formTitle" class="text-sm font-bold text-cyan-300">إضافة سؤال جديد</h4>
@@ -156,6 +154,7 @@
                 <select id="qGrade" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
                   <option value="p4">رابع ابتدائي</option><option value="p5">خامس ابتدائي</option><option value="p6">سادس ابتدائي</option>
                   <option value="m1">أول إعدادي</option><option value="m2">ثاني إعدادي</option><option value="m3">ثالث إعدادي</option>
+                  <option value="s1">الأول الثانوي</option><option value="b2">ثانية بكالوريا</option>
                 </select>
                 <input type="text" id="qUnit" required placeholder="اسم الوحدة" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
                 <select id="qType" onchange="onQTypeChange()" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
@@ -192,7 +191,6 @@
             </div>
           </div>
 
-          <!-- Tab 2: PowerPoint Import + Bulk Add -->
           <div id="tabImport" class="hidden space-y-6">
             <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-4">
               <h4 class="text-sm font-bold text-cyan-300">إضافة مجموعة أسئلة دفعة واحدة</h4>
@@ -200,6 +198,7 @@
                 <select id="bulkGrade" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
                   <option value="p4">رابع ابتدائي</option><option value="p5">خامس ابتدائي</option><option value="p6">سادس ابتدائي</option>
                   <option value="m1">أول إعدادي</option><option value="m2">ثاني إعدادي</option><option value="m3">ثالث إعدادي</option>
+                  <option value="s1">الأول الثانوي</option><option value="b2">ثانية بكالوريا</option>
                 </select>
                 <input type="text" id="bulkUnit" value="الوحدة الأولى" placeholder="اسم الوحدة" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
                 <button type="button" onclick="addSampleBatch()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
@@ -207,7 +206,7 @@
                 </button>
               </div>
               <div>
-                <label class="block text-xs text-slate-400 mb-1">إضافة مجموعة أسئلة مخصصة (كل سطر سؤال صح وخطأ، أو اكتب الصيغة المختصرة: سؤال | صح أو سؤال | خطأ)</label>
+                <label class="block text-xs text-slate-400 mb-1">إضافة مجموعة أسئلة مخصصة (كل سطر: سؤال | صح أو سؤال | خطأ)</label>
                 <textarea id="bulkTextInput" rows="4" placeholder="مثال:&#10;الشاشة من وحدات الإخراج | صح&#10;لوحة المفاتيح وحدة إخراج | خطأ" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea>
                 <button type="button" onclick="addBatchFromTextarea()" class="mt-2 btn-gradient text-white text-xs font-bold px-4 py-2 rounded-lg transition">
                   ➕ إضافة المجموعة المكتوبة
@@ -227,7 +226,6 @@
             </div>
           </div>
 
-          <!-- Tab 3: Students & Excel Export -->
           <div id="tabStudents" class="hidden space-y-4">
             <div class="flex justify-between items-center">
               <h4 class="text-sm font-bold text-cyan-300">سجل نتائج الاختبارات</h4>
@@ -261,6 +259,7 @@
   </footer>
 
   <script>
+    // ضع رابط Web App الخاص بـ Google Apps Script لتفعيل التحقق السحابي، التحقق من كلمة مرور المعلم، وتسجيل النتائج
     const GOOGLE_SCRIPT_URL = "";
 
     const ALLOWED_STUDENTS = [
@@ -281,7 +280,9 @@
         "الضغط على زر الطاقة (Power)",
         "تحميل نظام التشغيل",
         "ظهور سطح المكتب"
-      ]}
+      ]},
+      { grade: "s1", unit: "أساسيات الحوسبة", type: "tf", text: "تساعد الحوسبة السحابية على الوصول للبيانات والتطبيقات عبر الإنترنت دون الاعتماد الكلي على جهاز واحد.", correct: true },
+      { grade: "b2", unit: "تطبيقات الذكاء الاصطناعي", type: "mcq", text: "أي من التقنيات التالية تُعد جزءاً من مجالات الذكاء الاصطناعي؟", options: ["تعلم الآلة (Machine Learning)", "كابل الطاقة فقط", "لوحة المفاتيح التقليدية", "حامل الشاشة"], correct: 0 }
     ];
 
     let questions = JSON.parse(localStorage.getItem('master_ict_questions')) || DEFAULT_QUESTIONS;
@@ -289,6 +290,8 @@
     let selectedQuestionIndices = new Set();
     let currentQuiz = [], currentQIndex = 0, studentAnswers = [], currentStudentData = {};
     let draggedIndex = null;
+    let quizSubmitted = false;
+    let adminAuthenticated = false;
 
     function normalizePhone(val) { return val.replace(/\D/g, ""); }
 
@@ -330,6 +333,14 @@
         return;
       }
 
+      const grade = document.getElementById('gradeSelect').value;
+      const unit = document.getElementById('unitSelect').value;
+      const sessionKey = `master_done_${phone}_${grade}_${unit}`;
+      if (sessionStorage.getItem(sessionKey)) {
+        alert('تم تسليم هذا الاختبار مسبقاً في هذه الجلسة.');
+        return;
+      }
+
       const loginBtn = document.getElementById('loginBtn');
       loginBtn.disabled = true;
       loginBtn.textContent = 'جاري التحقق...';
@@ -364,10 +375,7 @@
         studentName = localMatch.name;
       }
 
-      const grade = document.getElementById('gradeSelect').value;
-      const unit = document.getElementById('unitSelect').value;
-
-      currentStudentData = { name: studentName, phone, grade, unit };
+      currentStudentData = { name: studentName, phone, grade, unit, sessionKey };
       currentQuiz = questions.filter(q => q.grade === grade && (unit === 'all' || q.unit === unit));
 
       if (currentQuiz.length === 0) {
@@ -390,6 +398,7 @@
         return null;
       });
 
+      quizSubmitted = false;
       currentQIndex = 0;
       document.getElementById('displayStudentName').textContent = studentName;
       document.getElementById('displayGrade').textContent = document.getElementById('gradeSelect').options[document.getElementById('gradeSelect').selectedIndex].text;
@@ -536,12 +545,19 @@
     function prevQuestion() { currentQIndex--; renderQuestion(); }
 
     function submitQuiz() {
+      if (quizSubmitted || !currentStudentData.phone || currentQuiz.length === 0) return;
+
       const unanswered = currentQuiz.findIndex((q, i) => !isQuestionAnswered(q, studentAnswers[i]));
       if (unanswered !== -1) {
         alert(`يرجى إكمال الإجابة على السؤال رقم (${unanswered + 1}) أولاً.`);
         currentQIndex = unanswered;
         renderQuestion();
         return;
+      }
+
+      quizSubmitted = true;
+      if (currentStudentData.sessionKey) {
+        sessionStorage.setItem(currentStudentData.sessionKey, "1");
       }
 
       let score = 0;
@@ -603,19 +619,44 @@
       window.open(`https://wa.me/?text=${text}`, '_blank');
     }
 
-    function restartQuiz() {
-      document.getElementById('resultSection').classList.add('hidden');
-      document.getElementById('loginSection').classList.remove('hidden');
-      document.getElementById('studentPhoneInput').value = '';
-      document.getElementById('studentPassInput').value = '';
-    }
-
     function toggleAdminPanel() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("admin") !== "amr2026") return;
       document.getElementById('adminModal').classList.toggle('hidden');
     }
 
-    function loginAdmin() {
-      if (document.getElementById('adminPass').value === '1234') {
+    async function loginAdmin() {
+      const pass = document.getElementById('adminPass').value.trim();
+      if (!pass) {
+        alert('يرجى إدخال كلمة المرور.');
+        return;
+      }
+
+      const btn = document.getElementById('adminLoginBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري التحقق...';
+
+      let ok = false;
+      if (GOOGLE_SCRIPT_URL && !GOOGLE_SCRIPT_URL.includes("ضع_رابط")) {
+        try {
+          const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=verifyAdmin&pass=${encodeURIComponent(pass)}`);
+          const data = await res.json();
+          ok = Boolean(data && data.authorized);
+        } catch (err) {
+          alert('تعذر التحقق من صلاحية الدخول عبر السيرفر.');
+          btn.disabled = false;
+          btn.textContent = 'دخول';
+          return;
+        }
+      } else {
+        ok = (pass === '1234');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'دخول';
+
+      if (ok) {
+        adminAuthenticated = true;
         document.getElementById('adminAuth').classList.add('hidden');
         document.getElementById('adminContent').classList.remove('hidden');
         renderAdminQuestions();
@@ -626,6 +667,7 @@
     }
 
     function switchAdminTab(tab) {
+      if (!adminAuthenticated) return;
       ['Questions', 'Import', 'Students'].forEach(t => {
         document.getElementById(`tab${t}`).classList.add('hidden');
       });
@@ -698,6 +740,7 @@
 
     function saveQuestion(e) {
       e.preventDefault();
+      if (!adminAuthenticated) return;
       const grade = document.getElementById('qGrade').value;
       const unit = document.getElementById('qUnit').value.trim();
       const type = document.getElementById('qType').value;
@@ -943,6 +986,7 @@
     }
 
     function exportResultsToExcel() {
+      if (!adminAuthenticated) return;
       if (studentResults.length === 0) { alert('لا توجد نتائج مسجلة لتصديرها!'); return; }
       const rows = studentResults.map(r => ({
         "اسم الطالب": r.name,
