@@ -6,6 +6,7 @@
   <title>منصة الماستر للتكنولوجيا والذكاء الاصطناعي - م / عمرو أحمد</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Cairo', sans-serif; background-color: #0f172a; color: #f8fafc; }
@@ -29,7 +30,6 @@
           <p class="text-xs text-cyan-400 font-medium">إعداد: مهندس عمرو أحمد</p>
         </div>
       </div>
-      <!-- يظهر فقط عند فتح نفس الرابط مع ?admin=amr2026 -->
       <button id="adminTriggerBtn" onclick="toggleAdminPanel()" class="hidden text-xs md:text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
         <span>⚙️</span> لوحة التحكم
       </button>
@@ -129,7 +129,7 @@
 
     <!-- Admin Panel Modal -->
     <section id="adminModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-      <div class="glass w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 border border-slate-700 shadow-2xl">
+      <div class="glass w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 border border-slate-700 shadow-2xl">
         <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-700">
           <h3 class="text-xl font-extrabold text-cyan-400">لوحة تحكم المعلم - م / عمرو أحمد</h3>
           <button onclick="toggleAdminPanel()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
@@ -141,11 +141,13 @@
         </div>
 
         <div id="adminContent" class="hidden space-y-6">
-          <div class="flex border-b border-slate-700 gap-4 text-sm font-bold">
+          <div class="flex flex-wrap border-b border-slate-700 gap-4 text-sm font-bold">
             <button onclick="switchAdminTab('questions')" id="tabQBtn" class="pb-2 border-b-2 border-cyan-400 text-cyan-400">إدارة الأسئلة</button>
+            <button onclick="switchAdminTab('import')" id="tabIBtn" class="pb-2 text-slate-400 hover:text-slate-200">استيراد PowerPoint وإضافة جماعية</button>
             <button onclick="switchAdminTab('students')" id="tabSBtn" class="pb-2 text-slate-400 hover:text-slate-200">سجل النتائج وتصدير Excel</button>
           </div>
 
+          <!-- Tab 1: Single Question + Bulk Delete -->
           <div id="tabQuestions" class="space-y-6">
             <form onsubmit="saveQuestion(event)" class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-4">
               <h4 id="formTitle" class="text-sm font-bold text-cyan-300">إضافة سؤال جديد</h4>
@@ -171,12 +173,61 @@
               </div>
             </form>
 
-            <div>
-              <h4 class="text-xs font-bold text-slate-400 mb-2">قائمة الأسئلة الحالية</h4>
+            <div class="space-y-3">
+              <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="selectAllQ" onchange="toggleSelectAllQuestions(this.checked)" class="rounded">
+                  <span>تحديد الكل</span>
+                </label>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="deleteSelectedQuestions()" class="bg-red-600/80 hover:bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                    🗑️ حذف المحدد
+                  </button>
+                  <button type="button" onclick="deleteAllQuestions()" class="bg-red-900/80 hover:bg-red-800 text-red-200 text-xs font-bold px-3 py-1.5 rounded-lg border border-red-700 transition">
+                    ⚠️ حذف كل الأسئلة
+                  </button>
+                </div>
+              </div>
               <div id="adminQList" class="space-y-2 max-h-60 overflow-y-auto"></div>
             </div>
           </div>
 
+          <!-- Tab 2: PowerPoint Import + Bulk Add -->
+          <div id="tabImport" class="hidden space-y-6">
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-4">
+              <h4 class="text-sm font-bold text-cyan-300">إضافة مجموعة أسئلة دفعة واحدة</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <select id="bulkGrade" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+                  <option value="p4">رابع ابتدائي</option><option value="p5">خامس ابتدائي</option><option value="p6">سادس ابتدائي</option>
+                  <option value="m1">أول إعدادي</option><option value="m2">ثاني إعدادي</option><option value="m3">ثالث إعدادي</option>
+                </select>
+                <input type="text" id="bulkUnit" value="الوحدة الأولى" placeholder="اسم الوحدة" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+                <button type="button" onclick="addSampleBatch()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                  ➕ إضافة حزمة أسئلة جاهزة (4 أسئلة)
+                </button>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">إضافة مجموعة أسئلة مخصصة (كل سطر سؤال صح وخطأ، أو اكتب الصيغة المختصرة: سؤال | صح أو سؤال | خطأ)</label>
+                <textarea id="bulkTextInput" rows="4" placeholder="مثال:&#10;الشاشة من وحدات الإخراج | صح&#10;لوحة المفاتيح وحدة إخراج | خطأ" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea>
+                <button type="button" onclick="addBatchFromTextarea()" class="mt-2 btn-gradient text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+                  ➕ إضافة المجموعة المكتوبة
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 space-y-3">
+              <h4 class="text-sm font-bold text-cyan-300">استيراد أسئلة من ملف PowerPoint (.pptx)</h4>
+              <div class="border-2 border-dashed border-slate-700 rounded-xl p-6 text-center hover:border-cyan-500 transition cursor-pointer" onclick="document.getElementById('pptxFile').click()">
+                <div class="text-3xl mb-2">📊</div>
+                <p class="text-sm font-bold text-slate-200">اضغط هنا لاختيار ملف PowerPoint (.pptx)</p>
+                <p class="text-xs text-slate-400 mt-1">سيتم استخراج النصوص من كل شريحة وتحويلها إلى سؤال في بنك الأسئلة</p>
+                <input type="file" id="pptxFile" accept=".pptx" onchange="handlePPTXImport(event)" class="hidden">
+              </div>
+              <p id="pptxStatus" class="text-xs text-emerald-400"></p>
+            </div>
+          </div>
+
+          <!-- Tab 3: Students & Excel Export -->
           <div id="tabStudents" class="hidden space-y-4">
             <div class="flex justify-between items-center">
               <h4 class="text-sm font-bold text-cyan-300">سجل نتائج الاختبارات</h4>
@@ -210,10 +261,8 @@
   </footer>
 
   <script>
-    // ضع رابط Web App الخاص بـ Google Apps Script هنا إذا أردت التحقق السحابي وتسجيل النتائج في Google Sheets
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzunbAjCQElAquweTmcXZhdWnGE45ERO2Km2Wta7NVag7Yb4FQuYcMzpamQRtyejQh5PQ/exec";
+    const GOOGLE_SCRIPT_URL = "";
 
-    // قائمة طلاب افتراضية للتجربة السريعة عند ترك GOOGLE_SCRIPT_URL فارغاً
     const ALLOWED_STUDENTS = [
       { name: "طالب تجريبي 1", phone: "01012345678" },
       { name: "طالب تجريبي 2", phone: "01123456789" }
@@ -237,10 +286,17 @@
 
     let questions = JSON.parse(localStorage.getItem('master_ict_questions')) || DEFAULT_QUESTIONS;
     let studentResults = JSON.parse(localStorage.getItem('master_ict_results')) || [];
+    let selectedQuestionIndices = new Set();
     let currentQuiz = [], currentQIndex = 0, studentAnswers = [], currentStudentData = {};
     let draggedIndex = null;
 
     function normalizePhone(val) { return val.replace(/\D/g, ""); }
+
+    function saveQuestionsState() {
+      localStorage.setItem('master_ict_questions', JSON.stringify(questions));
+      updateUnitOptions();
+      renderAdminQuestions();
+    }
 
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
@@ -570,14 +626,19 @@
     }
 
     function switchAdminTab(tab) {
-      document.getElementById('tabQuestions').classList.add('hidden');
-      document.getElementById('tabStudents').classList.add('hidden');
+      ['Questions', 'Import', 'Students'].forEach(t => {
+        document.getElementById(`tab${t}`).classList.add('hidden');
+      });
       document.getElementById('tabQBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
+      document.getElementById('tabIBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
       document.getElementById('tabSBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
 
       if (tab === 'questions') {
         document.getElementById('tabQuestions').classList.remove('hidden');
         document.getElementById('tabQBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
+      } else if (tab === 'import') {
+        document.getElementById('tabImport').classList.remove('hidden');
+        document.getElementById('tabIBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
       } else {
         document.getElementById('tabStudents').classList.remove('hidden');
         document.getElementById('tabSBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
@@ -667,10 +728,8 @@
       if (editIndex === -1) questions.push(qObj);
       else questions[editIndex] = qObj;
 
-      localStorage.setItem('master_ict_questions', JSON.stringify(questions));
+      saveQuestionsState();
       resetForm();
-      renderAdminQuestions();
-      updateUnitOptions();
       alert('تم حفظ السؤال بنجاح.');
     }
 
@@ -681,19 +740,151 @@
 
       questions.forEach((q, idx) => {
         const div = document.createElement('div');
-        div.className = 'bg-slate-900/80 p-3 rounded-lg border border-slate-700 flex justify-between items-center text-xs';
+        div.className = 'bg-slate-900/80 p-3 rounded-lg border border-slate-700 flex justify-between items-center gap-2 text-xs';
+        const checkedAttr = selectedQuestionIndices.has(idx) ? 'checked' : '';
         div.innerHTML = `
-          <div><span class="text-cyan-400 font-bold">[${q.grade} - ${typeNames[q.type]}]</span> <span class="text-slate-300 mr-1">${q.text}</span></div>
-          <div class="flex gap-2">
-            <button onclick="editQuestion(${idx})" class="text-amber-400 hover:underline">تعديل</button>
-            <button onclick="deleteQuestion(${idx})" class="text-red-400 hover:underline">حذف</button>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" ${checkedAttr} onchange="toggleSingleQuestion(${idx}, this.checked)" class="rounded">
+            <span class="text-cyan-400 font-bold">[${q.grade} - ${typeNames[q.type]}]</span>
+            <span class="text-slate-300">${q.text}</span>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" onclick="editQuestion(${idx})" class="text-amber-400 hover:underline">تعديل</button>
+            <button type="button" onclick="deleteQuestion(${idx})" class="text-red-400 hover:underline">حذف</button>
           </div>`;
         list.appendChild(div);
       });
     }
 
+    function toggleSingleQuestion(idx, checked) {
+      if (checked) selectedQuestionIndices.add(idx);
+      else selectedQuestionIndices.delete(idx);
+    }
+
+    function toggleSelectAllQuestions(checked) {
+      selectedQuestionIndices.clear();
+      if (checked) {
+        questions.forEach((_, idx) => selectedQuestionIndices.add(idx));
+      }
+      renderAdminQuestions();
+    }
+
+    function deleteSelectedQuestions() {
+      if (selectedQuestionIndices.size === 0) {
+        alert('يرجى تحديد سؤال واحد على الأقل أولاً.');
+        return;
+      }
+      if (!confirm(`هل تريد حذف (${selectedQuestionIndices.size}) سؤالاً محدداً؟`)) return;
+      questions = questions.filter((_, idx) => !selectedQuestionIndices.has(idx));
+      selectedQuestionIndices.clear();
+      document.getElementById('selectAllQ').checked = false;
+      saveQuestionsState();
+    }
+
+    function deleteAllQuestions() {
+      if (questions.length === 0) return;
+      if (!confirm('تحذير: سيتم حذف جميع الأسئلة من البنك الحالي. هل أنت متأكد؟')) return;
+      questions = [];
+      selectedQuestionIndices.clear();
+      document.getElementById('selectAllQ').checked = false;
+      saveQuestionsState();
+    }
+
+    function addSampleBatch() {
+      const grade = document.getElementById('bulkGrade').value;
+      const unit = (document.getElementById('bulkUnit').value || 'الوحدة الأولى').trim();
+      const batch = [
+        { grade, unit, type: "tf", text: "تُعد الذاكرة العشوائية (RAM) ذاكرة مؤقتة تفقد بياناتها بانقطاع الكهرباء.", correct: true },
+        { grade, unit, type: "mcq", text: "أي وحدة تُستخدم لإدخال الأوامر والنصوص إلى الحاسوب؟", options: ["السماعات", "لوحة المفاتيح", "الشاشة", "الراسمة"], correct: 1 },
+        { grade, unit, type: "tf", text: "تُعد برامج أنظمة التشغيل من المكونات المادية للحاسوب.", correct: false },
+        { grade, unit, type: "mcq", text: "ما البروتوكول الآمن لتصفح المواقع المشفرة؟", options: ["HTTP", "FTP", "HTTPS", "SMTP"], correct: 2 }
+      ];
+      questions.push(...batch);
+      saveQuestionsState();
+      alert(`تمت إضافة ${batch.length} أسئلة إلى البنك.`);
+    }
+
+    function addBatchFromTextarea() {
+      const grade = document.getElementById('bulkGrade').value;
+      const unit = (document.getElementById('bulkUnit').value || 'الوحدة الأولى').trim();
+      const lines = document.getElementById('bulkTextInput').value.split('\n').map(l => l.trim()).filter(Boolean);
+
+      if (lines.length === 0) {
+        alert('اكتب سطراً واحداً على الأقل لإضافة الأسئلة.');
+        return;
+      }
+
+      const added = lines.map(line => {
+        const parts = line.split('|').map(p => p.trim());
+        const qText = parts[0];
+        const answerPart = (parts[1] || '').toLowerCase();
+        const isTrue = !(answerPart === 'خطأ' || answerPart === 'false' || answerPart === 'غلط');
+        return { grade, unit, type: "tf", text: qText, correct: isTrue };
+      });
+
+      questions.push(...added);
+      document.getElementById('bulkTextInput').value = '';
+      saveQuestionsState();
+      alert(`تمت إضافة ${added.length} سؤالاً بنجاح.`);
+    }
+
+    function handlePPTXImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const grade = document.getElementById('bulkGrade').value;
+      const unit = (document.getElementById('bulkUnit').value || 'استيراد PowerPoint').trim();
+      const statusEl = document.getElementById('pptxStatus');
+      statusEl.textContent = 'جاري قراءة ملف PowerPoint...';
+
+      JSZip.loadAsync(file).then(zip => {
+        const slideFiles = [];
+        zip.folder("ppt/slides").forEach((relativePath, zipEntry) => {
+          if (/^slide\d+\.xml$/i.test(relativePath)) {
+            slideFiles.push(zipEntry);
+          }
+        });
+
+        slideFiles.sort((a, b) => {
+          const numA = parseInt(a.name.match(/\d+/)[0], 10);
+          const numB = parseInt(b.name.match(/\d+/)[0], 10);
+          return numA - numB;
+        });
+
+        return Promise.all(slideFiles.map(entry => entry.async("text")));
+      }).then(xmlSlides => {
+        const extracted = [];
+        xmlSlides.forEach(xmlText => {
+          const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+          const nodes = Array.from(doc.getElementsByTagName("a:t"));
+          const slideText = nodes.map(n => n.textContent.trim()).filter(Boolean).join(" ").trim();
+          if (slideText) {
+            extracted.push({
+              grade,
+              unit,
+              type: "tf",
+              text: slideText,
+              correct: true
+            });
+          }
+        });
+
+        if (extracted.length === 0) {
+          statusEl.textContent = 'لم يتم العثور على نصوص واضحة داخل شرائح العرض.';
+          return;
+        }
+
+        questions.push(...extracted);
+        saveQuestionsState();
+        statusEl.textContent = `تم استيراد ${extracted.length} سؤالاً من شرائح PowerPoint وإضافتها للبنك.`;
+        e.target.value = '';
+      }).catch(() => {
+        statusEl.textContent = 'تعذر قراءة ملف .pptx، تأكد من صلاحية الملف.';
+      });
+    }
+
     function editQuestion(idx) {
       const q = questions[idx];
+      switchAdminTab('questions');
       document.getElementById('editQIndex').value = idx;
       document.getElementById('qGrade').value = q.grade;
       document.getElementById('qUnit').value = q.unit;
@@ -723,11 +914,10 @@
     }
 
     function deleteQuestion(idx) {
-      if (confirm('هل أنت متأكد من حذف السؤال؟')) {
+      if (confirm('هل أنت متأكد من حذف هذا السؤال؟')) {
         questions.splice(idx, 1);
-        localStorage.setItem('master_ict_questions', JSON.stringify(questions));
-        renderAdminQuestions();
-        updateUnitOptions();
+        selectedQuestionIndices.clear();
+        saveQuestionsState();
       }
     }
 
