@@ -222,7 +222,7 @@
             <label for="studentLessonSelect" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
               الدرس / الوحدة *
             </label>
-            <select id="studentLessonSelect" onchange="updateStudentLessonInfoBadge()"
+            <select id="studentLessonSelect" onchange="onStudentLessonChanged()"
               class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold cursor-pointer">
             </select>
           </div>
@@ -1072,6 +1072,30 @@
     };
 
     /**
+     * تصفير كامل لحالة الاختبار والأسئلة والإجابات والمؤقت قبل تحميل أي درس جديد
+     */
+    function resetActiveQuizSessionState() {
+      if (state.timerIntervalId) {
+        clearInterval(state.timerIntervalId);
+        state.timerIntervalId = null;
+      }
+      state.remainingSeconds = 0;
+      state.quizQuestions = [];
+      state.studentAnswers = {};
+
+      const timerBox = document.getElementById('quizTimerBox');
+      const timerDisplay = document.getElementById('quizTimerDisplay');
+      if (timerBox) timerBox.classList.add('hidden');
+      if (timerDisplay) timerDisplay.textContent = '00:00';
+
+      const questionsContainer = document.getElementById('quizQuestionsList');
+      if (questionsContainer) questionsContainer.innerHTML = '';
+
+      const reviewContainer = document.getElementById('resultReviewContainer');
+      if (reviewContainer) reviewContainer.innerHTML = '';
+    }
+
+    /**
      * مفتاح تخزين مستقل لكل مرحلة ودرس لضمان عدم مسح أو تداخل بيانات المراحل أو الدروس
      */
     function getIsolatedLessonStorageKey(gradeId, lessonId) {
@@ -1143,12 +1167,18 @@
       }));
     }
 
+    /**
+     * قراءة أسئلة الدرس المختار فقط مع ضمان مطابقة المرحلة والدرس بدقة
+     */
     function loadIsolatedLessonQuestions(gradeId, lessonId) {
+      if (!gradeId || !lessonId) return [];
       const qKey = getIsolatedLessonStorageKey(gradeId, lessonId);
       try {
         const raw = localStorage.getItem(qKey);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) return [];
+        // نسخة نظيفة مستقلة لكل جلسة اختبار حتى لا تتأثر بترتيب أو تعديلات الجلسات السابقة
+        return parsed.map((q) => JSON.parse(JSON.stringify(q)));
       } catch {
         return [];
       }
@@ -1282,6 +1312,7 @@
       const actionBtn = document.getElementById('studentMainActionBtn');
 
       if (!phoneVal.trim() && !passVal.trim()) {
+        resetActiveQuizSessionState();
         statusBox.classList.add('hidden');
         unlockedBox.classList.add('hidden');
         state.verifiedStudent = null;
@@ -1294,9 +1325,15 @@
       statusBox.classList.remove('hidden');
 
       if (matched) {
+        const prevPhone = state.verifiedStudent?.phone || '';
+        const nextPhone = normalizePhone(phoneVal);
+        if (prevPhone && prevPhone !== nextPhone) {
+          resetActiveQuizSessionState();
+        }
+
         state.verifiedStudent = {
-          name: matched.name || `طالب (${normalizePhone(phoneVal)})`,
-          phone: normalizePhone(phoneVal),
+          name: matched.name || `طالب (${nextPhone})`,
+          phone: nextPhone,
           gradeId: matched.gradeId || ''
         };
         statusBox.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
@@ -1308,6 +1345,7 @@
         updateStudentHeaderPill();
         return state.verifiedStudent;
       } else {
+        resetActiveQuizSessionState();
         state.verifiedStudent = null;
         unlockedBox.classList.add('hidden');
         actionBtn.textContent = 'تحقق وفتح الاختبار';
@@ -1357,9 +1395,15 @@
     }
 
     function onStudentGradeChanged() {
+      resetActiveQuizSessionState();
       const gId = document.getElementById('studentGradeSelect').value;
       state.selectedGradeId = gId;
       populateStudentLessonsForGrade(gId);
+    }
+
+    function onStudentLessonChanged() {
+      resetActiveQuizSessionState();
+      updateStudentLessonInfoBadge();
     }
 
     function populateStudentLessonsForGrade(gradeId) {
@@ -1375,8 +1419,10 @@
       });
 
       if (lessons.length > 0) {
-        state.selectedLessonId = lessons[0].id;
-        lessonSelect.value = lessons[0].id;
+        const keepCurrent = lessons.some((l) => l.id === state.selectedLessonId);
+        const chosenId = keepCurrent ? state.selectedLessonId : lessons[0].id;
+        state.selectedLessonId = chosenId;
+        lessonSelect.value = chosenId;
       } else {
         state.selectedLessonId = '';
       }
@@ -1470,17 +1516,21 @@
     function startStudentQuizSession() {
       if (!state.verifiedStudent) return;
 
+      // تصفير كامل لأي جلسة أو أسئلة أو إجابات أو مؤقت سابق قبل البدء
+      resetActiveQuizSessionState();
+
       const gradeId = document.getElementById('studentGradeSelect').value;
       const lessonId = document.getElementById('studentLessonSelect').value;
       const gradeObj = GRADES_LIST.find((g) => g.id === gradeId);
-      const lessonObj = getLessonsForGrade(gradeId).find((l) => l.id === lessonId);
+      const lessonsForSelectedGrade = getLessonsForGrade(gradeId);
+      const lessonObj = lessonsForSelectedGrade.find((l) => l.id === lessonId);
 
-      if (!lessonObj) {
+      if (!lessonObj || lessonObj.id !== lessonId) {
         showToast('يرجى اختيار درس متاح.', 'warning');
         return;
       }
 
-      // التحقق من الجدولة الزمنية (البداية والنهاية)
+      // التحقق من الجدولة الزمنية (البداية والنهاية) الخاصة بالدرس المختار فقط
       const sched = getLessonSchedule(gradeId, lessonId);
       const now = Date.now();
       if (sched?.startAt) {
@@ -1498,16 +1548,17 @@
         }
       }
 
-      // التحقق من قفل الجلسة في sessionStorage إلا إذا منح المشرف إعادة فتح
+      // التحقق من قفل الجلسة الخاص بهذا الدرس فقط إلا إذا منح المشرف إعادة فتح له
       const lockKey = getSessionAttemptKey(state.verifiedStudent.phone, gradeId, lessonId);
       const isLocked = sessionStorage.getItem(lockKey) === 'submitted';
       const reopened = hasReopenGrant(state.verifiedStudent.phone, gradeId, lessonId);
 
       if (isLocked && !reopened) {
-        showToast('لقد قمت بتسليم هذا الاختبار مسبقاً. يمكن للمشرف إعادة فتحه لك.', 'warning');
+        showToast('لقد قمت بتسليم اختبار هذا الدرس مسبقاً. يمكنك اختيار درس آخر أو طلب إعادة الفتح من المشرف.', 'warning');
         return;
       }
 
+      // تحميل أسئلة هذا الدرس المحدد حصراً
       const questions = loadIsolatedLessonQuestions(gradeId, lessonId);
       if (!questions.length) {
         showToast('لا توجد أسئلة مضافة في هذا الدرس حالياً.', 'warning');
@@ -1516,6 +1567,7 @@
 
       if (reopened) {
         setReopenGrant(state.verifiedStudent.phone, gradeId, lessonId, false);
+        sessionStorage.removeItem(lockKey);
       }
 
       state.selectedGradeId = gradeId;
@@ -1531,7 +1583,7 @@
       renderQuizQuestionsList();
       switchMainView('quiz');
 
-      // إعداد المؤقت إذا كانت المدة بالدقائق أكبر من 0
+      // إعداد المؤقت الخاص بالدرس المختار إذا كانت المدة بالدقائق أكبر من 0
       const durationMins = Number(sched?.durationMinutes || 0);
       setupQuizCountdownTimer(durationMins);
     }
@@ -1756,8 +1808,6 @@
       if (container) {
         const parent = container.parentElement;
         parent.innerHTML = '';
-        const q = state.quizQuestions.find((item) => item.id === qId);
-        // إعادة بناء قائمة الترتيب المحدثة
         const rebuild = () => {
           const listDiv = document.createElement('div');
           listDiv.className = 'space-y-2';
@@ -1825,7 +1875,7 @@
       const gradeObj = GRADES_LIST.find((g) => g.id === state.selectedGradeId);
       const lessonObj = getLessonsForGrade(state.selectedGradeId).find((l) => l.id === state.selectedLessonId);
 
-      // قفل الجلسة في sessionStorage
+      // قفل الجلسة في sessionStorage لنفس الدرس المختار فقط
       const lockKey = getSessionAttemptKey(state.verifiedStudent.phone, state.selectedGradeId, state.selectedLessonId);
       sessionStorage.setItem(lockKey, 'submitted');
 
@@ -1877,6 +1927,10 @@
         reviewBox.appendChild(div);
       });
 
+      // تفريغ مصفوفة أسئلة وإجابات الجلسة بعد التسليم
+      state.quizQuestions = [];
+      state.studentAnswers = {};
+
       switchMainView('result');
     }
 
@@ -1889,12 +1943,12 @@
     }
 
     function returnStudentToLogin() {
-      if (state.timerIntervalId) {
-        clearInterval(state.timerIntervalId);
-        state.timerIntervalId = null;
-      }
+      resetActiveQuizSessionState();
       switchMainView('login');
       verifyStudentCredentialsLive();
+      if (state.verifiedStudent) {
+        populateStudentGradeAndLessonSelectors(state.selectedGradeId || state.verifiedStudent.gradeId);
+      }
     }
 
     // =========================================================================
@@ -1925,10 +1979,7 @@
     }
 
     function enterAdminPortal() {
-      if (state.timerIntervalId) {
-        clearInterval(state.timerIntervalId);
-        state.timerIntervalId = null;
-      }
+      resetActiveQuizSessionState();
       state.isAdmin = true;
       document.getElementById('adminBtnIcon').textContent = '🎓';
       document.getElementById('adminBtnLabel').textContent = 'بوابة الطالب';
