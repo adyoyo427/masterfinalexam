@@ -331,7 +331,7 @@
       </button>
       <button type="button" data-tab="manage" onclick="switchAdminTab('manage')"
         class="adm-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-slate-900/75 hover:bg-slate-800 text-slate-300 transition cursor-pointer">
-        2. إدارة الأسئلة وتغيير اسم الدرس
+        2. إدارة الأسئلة وتعديلها وتغيير اسم الدرس
       </button>
       <button type="button" data-tab="students" onclick="switchAdminTab('students')"
         class="adm-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-slate-900/75 hover:bg-slate-800 text-slate-300 transition cursor-pointer">
@@ -358,6 +358,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم الدرس / الوحدة الافتراضي (في حال عدم وجود # عناوين)</label>
           <input id="impLessonNameInput" type="text" list="impGradeLessonsDatalist"
+            onchange="loadScheduleInputsForImport()"
             placeholder="مثال: الدرس الأول: الأجهزة الملحقة بالحاسب الآلي"
             class="glass-input w-full rounded-2xl px-3.5 py-2.5 text-sm font-bold" />
           <datalist id="impGradeLessonsDatalist"></datalist>
@@ -444,7 +445,7 @@
     </div>
 
     <!-- ------------------------------------------------------------------- -->
-    <!-- التبويب 2: إدارة الأسئلة وتغيير اسم الدرس للمحدد                     -->
+    <!-- التبويب 2: إدارة الأسئلة وتعديلها وتغيير اسم الدرس للمحدد           -->
     <!-- ------------------------------------------------------------------- -->
     <div id="admTab_manage" class="hidden glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -677,6 +678,62 @@
     </div>
   </div>
 
+  <!-- نافذة تعديل السؤال الفردي (✏️ تعديل) -->
+  <div id="editQuestionModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-black text-white">✏️ تعديل السؤال</h3>
+        <button type="button" onclick="closeEditQuestionModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">الصف الدراسي</label>
+          <select id="editQGradeSelect" onchange="onEditQuestionGradeChange()"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">الدرس / الوحدة</label>
+          <input id="editQLessonInput" type="text" list="editQLessonsDatalist"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+          <datalist id="editQLessonsDatalist"></datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">نوع السؤال</label>
+          <select id="editQTypeSelect" onchange="renderEditQuestionFieldsByType()"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold">
+            <option value="mcq">اختيار من متعدد</option>
+            <option value="tf">صواب أو خطأ</option>
+            <option value="matching">توصيل</option>
+            <option value="order">ترتيب / سحب وإفلات</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">نص السؤال *</label>
+        <textarea id="editQPromptInput" rows="2"
+          class="glass-input w-full rounded-2xl p-3 text-xs sm:text-sm font-bold"></textarea>
+      </div>
+
+      <!-- حقول ديناميكية حسب نوع السؤال -->
+      <div id="editQDynamicFields" class="space-y-3 rounded-2xl bg-slate-900/75 border border-slate-800 p-4"></div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeEditQuestionModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-300 cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" onclick="saveEditedQuestion()"
+          class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs sm:text-sm font-black text-slate-950 cursor-pointer">
+          حفظ التعديلات ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. الثوابت والمفاتيح المعزولة لكل مرحلة دراسية
@@ -864,7 +921,8 @@
       studentAnswers: {},
       timerId: null,
       secondsRemaining: 0,
-      checkedQuestionIds: new Set()
+      checkedQuestionIds: new Set(),
+      editingQuestionContext: null // { sourceGradeId, questionId }
     };
 
     function resetExamSessionCompletely() {
@@ -1466,7 +1524,7 @@
     }
 
     // =========================================================================
-    // 6. بوابة المشرف المستقلة (استيراد متعدد الصيغ، إدارة، طلاب، نتائج)
+    // 6. بوابة المشرف المستقلة (استيراد متعدد الصيغ، تعديل، إدارة، طلاب، نتائج)
     // =========================================================================
     function handleHeaderAdminBtn() {
       if (appState.isAdmin) {
@@ -1538,7 +1596,7 @@
     }
 
     function populateAdminGradeSelectors() {
-      ['impGradeSelect', 'mngGradeSelect', 'addStGrade'].forEach((id) => {
+      ['impGradeSelect', 'mngGradeSelect', 'addStGrade', 'editQGradeSelect'].forEach((id) => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
@@ -1846,7 +1904,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // إدارة الأسئلة وتغيير اسم الدرس للمحدد (ضمن المرحلة المحددة فقط)
+    // إدارة الأسئلة، تعديل سؤال فردي (✏️ تعديل)، وتغيير اسم الدرس للمحدد
     // -------------------------------------------------------------------------
     function onAdminManageGradeChange() {
       const gradeId = document.getElementById('mngGradeSelect').value;
@@ -1919,13 +1977,228 @@
               </div>
             </div>
           </div>
-          <button type="button" onclick="deleteSingleManageQuestion('${q.id}')"
-            class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold shrink-0 cursor-pointer">
-            حذف
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openEditQuestionModal('${escAttr(q.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 text-xs font-extrabold cursor-pointer">
+              ✏️ تعديل
+            </button>
+            <button type="button" onclick="deleteSingleManageQuestion('${escAttr(q.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
+              حذف
+            </button>
+          </div>
         `;
         host.appendChild(row);
       });
+    }
+
+    function openEditQuestionModal(questionId) {
+      const sourceGradeId = document.getElementById('mngGradeSelect').value;
+      const list = getGradeQuestions(sourceGradeId);
+      const q = list.find((item) => item.id === questionId);
+      if (!q) {
+        showToast('تعذر العثور على السؤال المطلوب تعديله.', 'error');
+        return;
+      }
+
+      appState.editingQuestionContext = {
+        sourceGradeId,
+        questionId,
+        questionCopy: JSON.parse(JSON.stringify(q))
+      };
+
+      populateAdminGradeSelectors();
+      const gSel = document.getElementById('editQGradeSelect');
+      gSel.value = sourceGradeId;
+
+      onEditQuestionGradeChange(q.lesson || 'الدرس الأول');
+      document.getElementById('editQTypeSelect').value = q.type || 'mcq';
+      document.getElementById('editQPromptInput').value = q.prompt || '';
+
+      renderEditQuestionFieldsByType(appState.editingQuestionContext.questionCopy);
+      document.getElementById('editQuestionModal').classList.remove('hidden');
+    }
+
+    function closeEditQuestionModal() {
+      document.getElementById('editQuestionModal').classList.add('hidden');
+      appState.editingQuestionContext = null;
+    }
+
+    function onEditQuestionGradeChange(presetLessonName = null) {
+      const gradeId = document.getElementById('editQGradeSelect').value;
+      const lessons = getDynamicLessonsForGrade(gradeId);
+      const dl = document.getElementById('editQLessonsDatalist');
+      dl.innerHTML = '';
+      lessons.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.name;
+        dl.appendChild(opt);
+      });
+
+      const lessonInput = document.getElementById('editQLessonInput');
+      if (typeof presetLessonName === 'string' && presetLessonName.trim()) {
+        lessonInput.value = presetLessonName.trim();
+      } else if (!lessonInput.value.trim()) {
+        lessonInput.value = lessons[0]?.name || 'الدرس الأول';
+      }
+    }
+
+    function renderEditQuestionFieldsByType(qData = null) {
+      const type = document.getElementById('editQTypeSelect').value;
+      const host = document.getElementById('editQDynamicFields');
+      const source = qData || appState.editingQuestionContext?.questionCopy || {};
+      host.innerHTML = '';
+
+      if (type === 'mcq') {
+        const opts = Array.isArray(source.options) && source.options.length >= 2
+          ? source.options
+          : ['', '', '', ''];
+        const correctIdx = Number.isInteger(source.correctIndex) ? source.correctIndex : 0;
+
+        host.innerHTML = `
+          <div class="text-xs font-extrabold text-sky-300 mb-2">الخيارات وتحديد الإجابة الصحيحة:</div>
+          <div id="editMcqOptionsList" class="space-y-2"></div>
+        `;
+        const listEl = document.getElementById('editMcqOptionsList');
+        opts.forEach((optText, i) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `
+            <input type="radio" name="editMcqCorrectRadio" value="${i}" ${i === correctIdx ? 'checked' : ''}
+              class="w-4 h-4 accent-emerald-400 cursor-pointer" title="الإجابة الصحيحة" />
+            <input type="text" data-mcq-opt="${i}" value="${escAttr(optText)}" placeholder="الخيار ${i + 1}"
+              class="glass-input flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+          `;
+          listEl.appendChild(row);
+        });
+      } else if (type === 'tf') {
+        const isTrue = source.correctBoolean !== false;
+        host.innerHTML = `
+          <div class="text-xs font-extrabold text-sky-300 mb-2">الإجابة الصحيحة:</div>
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-bold cursor-pointer">
+              <input type="radio" name="editTfRadio" value="true" ${isTrue ? 'checked' : ''} class="w-4 h-4 accent-emerald-400" />
+              <span>صح ✓</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-bold cursor-pointer">
+              <input type="radio" name="editTfRadio" value="false" ${!isTrue ? 'checked' : ''} class="w-4 h-4 accent-rose-400" />
+              <span>خطأ ✗</span>
+            </label>
+          </div>
+        `;
+      } else if (type === 'matching') {
+        const pairs = Array.isArray(source.pairs) && source.pairs.length >= 2
+          ? source.pairs
+          : [{ left: '', right: '' }, { left: '', right: '' }];
+        const textVal = pairs.map((p) => `${p.left}=${p.right}`).join(' | ');
+        host.innerHTML = `
+          <label class="block text-xs font-extrabold text-sky-300 mb-1">
+            أزواج التوصيل (كل زوج بصيغة عنصر1=مطابق1 مفصولة بـ |):
+          </label>
+          <input id="editMatchPairsInput" type="text" value="${escAttr(textVal)}"
+            placeholder="مثال: الراوتر=ربط الأجهزة بالإنترنت | HDMI=نقل الصوت والصورة"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+        `;
+      } else if (type === 'order') {
+        const items = Array.isArray(source.items) && source.items.length >= 2
+          ? source.items
+          : ['', '', ''];
+        host.innerHTML = `
+          <label class="block text-xs font-extrabold text-sky-300 mb-1">
+            عناصر الترتيب بالترتيب الصحيح (مفصولة بـ |):
+          </label>
+          <input id="editOrderItemsInput" type="text" value="${escAttr(items.join(' | '))}"
+            placeholder="مثال: الخطوة الأولى | الخطوة الثانية | الخطوة الثالثة"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+        `;
+      }
+    }
+
+    function saveEditedQuestion() {
+      const ctx = appState.editingQuestionContext;
+      if (!ctx) return;
+
+      const targetGradeId = document.getElementById('editQGradeSelect').value;
+      const lessonName = document.getElementById('editQLessonInput').value.trim() || 'الدرس الأول';
+      const type = document.getElementById('editQTypeSelect').value;
+      const prompt = document.getElementById('editQPromptInput').value.trim();
+
+      if (!prompt) {
+        showToast('يرجى كتابة نص السؤال.', 'warning');
+        return;
+      }
+
+      const updatedQ = {
+        id: ctx.questionId,
+        lesson: lessonName,
+        type,
+        prompt
+      };
+
+      if (type === 'mcq') {
+        const optInputs = [...document.querySelectorAll('#editMcqOptionsList [data-mcq-opt]')];
+        const options = optInputs.map((inp) => inp.value.trim()).filter(Boolean);
+        if (options.length < 2) {
+          showToast('أدخل خيارين على الأقل لسؤال الاختيار من متعدد.', 'warning');
+          return;
+        }
+        const checkedRadio = document.querySelector('input[name="editMcqCorrectRadio"]:checked');
+        const radioIdx = checkedRadio ? Number(checkedRadio.value) : 0;
+        updatedQ.options = options;
+        updatedQ.correctIndex = radioIdx >= 0 && radioIdx < options.length ? radioIdx : 0;
+      } else if (type === 'tf') {
+        const checkedTf = document.querySelector('input[name="editTfRadio"]:checked');
+        updatedQ.correctBoolean = checkedTf ? checkedTf.value === 'true' : true;
+      } else if (type === 'matching') {
+        const rawPairs = document.getElementById('editMatchPairsInput')?.value || '';
+        const pairs = rawPairs
+          .split('|')
+          .map((seg) => {
+            const eq = seg.indexOf('=');
+            if (eq === -1) return null;
+            const left = seg.slice(0, eq).trim();
+            const right = seg.slice(eq + 1).trim();
+            return left && right ? { left, right } : null;
+          })
+          .filter(Boolean);
+        if (pairs.length < 2) {
+          showToast('أدخل زوجين على الأقل بصيغة عنصر=مطابق مفصولة بـ |.', 'warning');
+          return;
+        }
+        updatedQ.pairs = pairs;
+      } else if (type === 'order') {
+        const rawItems = document.getElementById('editOrderItemsInput')?.value || '';
+        const items = rawItems.split('|').map((s) => s.trim()).filter(Boolean);
+        if (items.length < 2) {
+          showToast('أدخل عنصرين على الأقل للترتيب مفصولة بـ |.', 'warning');
+          return;
+        }
+        updatedQ.items = items;
+      }
+
+      // تحديث داخل المرحلة المصدر أو نقل السؤال للمرحلة الجديدة بشكل معزول تماماً
+      if (ctx.sourceGradeId === targetGradeId) {
+        const list = getGradeQuestions(targetGradeId);
+        const idx = list.findIndex((item) => item.id === ctx.questionId);
+        if (idx >= 0) {
+          list[idx] = updatedQ;
+        } else {
+          list.push(updatedQ);
+        }
+        saveGradeQuestions(targetGradeId, list);
+      } else {
+        const oldList = getGradeQuestions(ctx.sourceGradeId).filter((item) => item.id !== ctx.questionId);
+        saveGradeQuestions(ctx.sourceGradeId, oldList);
+
+        const newList = getGradeQuestions(targetGradeId);
+        newList.push(updatedQ);
+        saveGradeQuestions(targetGradeId, newList);
+      }
+
+      closeEditQuestionModal();
+      onAdminManageGradeChange();
+      onAdminImportGradeChange();
+      showToast('تم حفظ تعديل السؤال بنجاح.', 'success');
     }
 
     function onToggleQuestionCheck(qId, checked) {
