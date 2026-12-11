@@ -433,6 +433,10 @@
             class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
             حذف المحدد (<span id="selectedQuestionsCount">0</span>)
           </button>
+          <button type="button" onclick="toggleBulkChangeLessonBar()"
+            class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 text-xs font-extrabold cursor-pointer">
+            ✏️ تغيير اسم الدرس للمحدد (<span id="selectedLessonActionCount">0</span>)
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -444,6 +448,44 @@
             class="px-3.5 py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/35 text-rose-200 border border-rose-500/40 text-xs font-bold cursor-pointer">
             تفريغ أسئلة هذه المرحلة فقط
           </button>
+        </div>
+      </div>
+
+      <!-- شريط تغيير اسم الدرس للمجموعة المحددة وترتيب الأسئلة في درس جديد أو حالي -->
+      <div id="bulkChangeLessonBar" class="hidden rounded-2xl bg-slate-900/90 border border-sky-400/35 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs sm:text-sm font-black text-sky-300">
+            نقل / إعادة تسمية درس الأسئلة المحددة (<span id="bulkLessonSelectedBadge">0</span> سؤال)
+          </h4>
+          <button type="button" onclick="toggleBulkChangeLessonBar(false)"
+            class="text-xs text-slate-400 hover:text-white font-bold cursor-pointer">
+            إغلاق ×
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-300 mb-1">المرحلة الهدف</label>
+            <select id="bulkTargetGradeSelect" onchange="populateBulkLessonSuggestions()"
+              class="glass-input w-full rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold">
+            </select>
+          </div>
+
+          <div class="md:col-span-6">
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم الدرس الجديد أو الحالي (لترتيب الأسئلة)</label>
+            <input id="bulkNewLessonNameInput" type="text" list="bulkExistingLessonsDatalist"
+              placeholder="اكتب اسم الدرس الجديد مثلاً: الدرس الثالث - الذكاء الاصطناعي..."
+              onkeydown="if(event.key==='Enter') applyBulkLessonNameChange()"
+              class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
+            <datalist id="bulkExistingLessonsDatalist"></datalist>
+          </div>
+
+          <div class="md:col-span-3 flex gap-2">
+            <button type="button" onclick="applyBulkLessonNameChange()"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-l from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer transition">
+              تطبيق الاسم ✓
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1137,6 +1179,33 @@
       localStorage.setItem(idxKey, JSON.stringify(list));
       saveIsolatedLessonQuestions(gradeId, newLesson.id, []);
       return newLesson;
+    }
+
+    /**
+     * تنظيف الدروس الفارغة التي لم تعد تحتوي على أسئلة بعد نقل الأسئلة منها (مع إبقاء درس واحد على الأقل لكل مرحلة)
+     */
+    function pruneEmptyLessonsInGrade(gradeId) {
+      const idxKey = getGradeLessonsIndexKey(gradeId);
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(idxKey) || '[]');
+      } catch {
+        list = [];
+      }
+      if (!Array.isArray(list) || list.length <= 1) return;
+
+      const nonEmpty = list.filter((l) => {
+        const qs = loadIsolatedLessonQuestions(gradeId, l.id);
+        return Array.isArray(qs) && qs.length > 0;
+      });
+
+      if (nonEmpty.length > 0 && nonEmpty.length !== list.length) {
+        const removed = list.filter((l) => !nonEmpty.some((ne) => ne.id === l.id));
+        removed.forEach((rem) => {
+          localStorage.removeItem(getIsolatedLessonStorageKey(gradeId, rem.id));
+        });
+        localStorage.setItem(idxKey, JSON.stringify(nonEmpty));
+      }
     }
 
     // =========================================================================
@@ -1972,7 +2041,7 @@
         ? allQs.filter((q) => String(q.prompt || '').toLowerCase().includes(query))
         : allQs;
 
-      document.getElementById('selectedQuestionsCount').textContent = state.selectedAdminQuestionIds.size;
+      updateAdminSelectionCounters();
       const listEl = document.getElementById('adminManageQuestionsList');
       listEl.innerHTML = '';
 
@@ -2012,7 +2081,136 @@
     function toggleQuestionSelection(qId, isChecked) {
       if (isChecked) state.selectedAdminQuestionIds.add(qId);
       else state.selectedAdminQuestionIds.delete(qId);
-      document.getElementById('selectedQuestionsCount').textContent = state.selectedAdminQuestionIds.size;
+      updateAdminSelectionCounters();
+    }
+
+    function updateAdminSelectionCounters() {
+      const count = state.selectedAdminQuestionIds.size;
+      const el1 = document.getElementById('selectedQuestionsCount');
+      const el2 = document.getElementById('selectedLessonActionCount');
+      const el3 = document.getElementById('bulkLessonSelectedBadge');
+      if (el1) el1.textContent = count;
+      if (el2) el2.textContent = count;
+      if (el3) el3.textContent = count;
+    }
+
+    function toggleBulkChangeLessonBar(forceState = null) {
+      const bar = document.getElementById('bulkChangeLessonBar');
+      if (!bar) return;
+
+      const shouldOpen = forceState !== null ? Boolean(forceState) : bar.classList.contains('hidden');
+      if (shouldOpen && !state.selectedAdminQuestionIds.size) {
+        showToast('اختر سؤالاً واحداً على الأقل لتغيير اسم درسه.', 'warning');
+        return;
+      }
+
+      bar.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const currentSourceGradeId = document.getElementById('adminManageGradeSelect').value;
+        const currentSourceLessonId = document.getElementById('adminManageLessonSelect').value;
+        const currentLessonObj = getLessonsForGrade(currentSourceGradeId).find((l) => l.id === currentSourceLessonId);
+
+        const targetGradeSel = document.getElementById('bulkTargetGradeSelect');
+        targetGradeSel.innerHTML = '';
+        GRADES_LIST.forEach((g) => {
+          const opt = document.createElement('option');
+          opt.value = g.id;
+          opt.textContent = g.name;
+          targetGradeSel.appendChild(opt);
+        });
+        targetGradeSel.value = currentSourceGradeId;
+
+        populateBulkLessonSuggestions();
+        const nameInput = document.getElementById('bulkNewLessonNameInput');
+        nameInput.value = currentLessonObj ? currentLessonObj.title : '';
+        updateAdminSelectionCounters();
+        setTimeout(() => {
+          nameInput.focus();
+          nameInput.select();
+        }, 40);
+      }
+    }
+
+    function populateBulkLessonSuggestions() {
+      const targetGradeId = document.getElementById('bulkTargetGradeSelect')?.value || document.getElementById('adminManageGradeSelect').value;
+      const datalist = document.getElementById('bulkExistingLessonsDatalist');
+      if (!datalist) return;
+      datalist.innerHTML = '';
+      const lessons = getLessonsForGrade(targetGradeId);
+      lessons.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.title;
+        datalist.appendChild(opt);
+      });
+    }
+
+    /**
+     * تطبيق اسم الدرس الجديد على جميع الأسئلة المحددة مع الحفاظ الكامل على عزل البيانات
+     */
+    function applyBulkLessonNameChange() {
+      if (!state.selectedAdminQuestionIds.size) {
+        showToast('لم يتم تحديد أي أسئلة.', 'warning');
+        return;
+      }
+
+      const newLessonTitle = (document.getElementById('bulkNewLessonNameInput')?.value || '').trim();
+      if (!newLessonTitle) {
+        showToast('يرجى كتابة اسم الدرس الجديد أولاً.', 'warning');
+        return;
+      }
+
+      const sourceGradeId = document.getElementById('adminManageGradeSelect').value;
+      const sourceLessonId = document.getElementById('adminManageLessonSelect').value;
+      const targetGradeId = document.getElementById('bulkTargetGradeSelect')?.value || sourceGradeId;
+
+      const sourceQuestions = loadIsolatedLessonQuestions(sourceGradeId, sourceLessonId);
+      const selectedToMove = sourceQuestions.filter((q) => state.selectedAdminQuestionIds.has(q.id));
+      const remainingSourceQuestions = sourceQuestions.filter((q) => !state.selectedAdminQuestionIds.has(q.id));
+
+      if (!selectedToMove.length) {
+        showToast('الأسئلة المحددة غير موجودة في الدرس الحالي.', 'warning');
+        return;
+      }
+
+      const targetLesson = getOrCreateLessonInGrade(targetGradeId, newLessonTitle);
+
+      // إذا كان الهدف هو نفس الدرس بنفس الاسم فلا نكرر العناصر
+      if (sourceGradeId === targetGradeId && sourceLessonId === targetLesson.id) {
+        showToast('الأسئلة المحددة موجودة بالفعل تحت هذا الاسم.', 'info');
+        toggleBulkChangeLessonBar(false);
+        return;
+      }
+
+      // حفظ المتبقي في الدرس المصدر أولاً
+      saveIsolatedLessonQuestions(sourceGradeId, sourceLessonId, remainingSourceQuestions);
+
+      // إضافة الأسئلة المحددة إلى الدرس الهدف مع منع التكرار
+      const targetExisting = loadIsolatedLessonQuestions(targetGradeId, targetLesson.id);
+      let movedCount = 0;
+      selectedToMove.forEach((q) => {
+        const existsInTarget = targetExisting.some((item) => item.id === q.id);
+        if (!existsInTarget) {
+          targetExisting.push(q);
+          movedCount += 1;
+        }
+      });
+      saveIsolatedLessonQuestions(targetGradeId, targetLesson.id, targetExisting);
+
+      // تنظيف الدرس المصدر إذا أصبح فارغاً
+      pruneEmptyLessonsInGrade(sourceGradeId);
+
+      state.selectedAdminQuestionIds.clear();
+      toggleBulkChangeLessonBar(false);
+
+      // تحديث القوائم المنسدلة وعرض الدرس الجديد المحدث لسهولة الترتيب
+      document.getElementById('adminManageGradeSelect').value = targetGradeId;
+      populateAdminLessonDropdownForPrefix('adminManage', targetGradeId, targetLesson.id);
+      syncAllAdminGradeDropdowns();
+      document.getElementById('adminManageGradeSelect').value = targetGradeId;
+      populateAdminLessonDropdownForPrefix('adminManage', targetGradeId, targetLesson.id);
+      renderAdminManageQuestions();
+
+      showToast(`تم تغيير اسم الدرس لـ ${movedCount} سؤال إلى «${targetLesson.title}» بنجاح.`, 'success');
     }
 
     function toggleSelectAllAdminQuestions(selectAll) {
@@ -2037,6 +2235,7 @@
       const remaining = qs.filter((q) => !state.selectedAdminQuestionIds.has(q.id));
       saveIsolatedLessonQuestions(gradeId, lessonId, remaining);
       state.selectedAdminQuestionIds.clear();
+      pruneEmptyLessonsInGrade(gradeId);
       syncAllAdminGradeDropdowns();
       renderAdminManageQuestions();
       showToast('تم حذف الأسئلة المحددة من هذا الدرس فقط.', 'success');
