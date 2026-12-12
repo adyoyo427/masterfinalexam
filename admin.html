@@ -30,8 +30,9 @@
         <a href="index.html" class="text-xs text-slate-400 hover:text-white">العودة لمنصة الطلاب ↩</a>
       </div>
 
-      <div class="flex border-b border-slate-700 gap-4 text-sm font-bold">
+      <div class="flex border-b border-slate-700 gap-4 text-sm font-bold flex-wrap">
         <button onclick="switchAdminTab('questions')" id="tabQBtn" class="pb-2 border-b-2 border-cyan-400 text-cyan-400">إدارة الأسئلة</button>
+        <button onclick="switchAdminTab('roster')" id="tabRBtn" class="pb-2 text-slate-400 hover:text-slate-200">إدارة الطلاب</button>
         <button onclick="switchAdminTab('students')" id="tabSBtn" class="pb-2 text-slate-400 hover:text-slate-200">سجل النتائج وتصدير Excel</button>
       </div>
 
@@ -65,7 +66,31 @@
         </div>
       </div>
 
-      <!-- Tab 2: Students Export -->
+      <!-- Tab 2: Students Roster -->
+      <div id="tabRoster" class="hidden space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h4 class="text-sm font-bold text-cyan-300">قائمة الطلاب</h4>
+          <label class="bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold px-3.5 py-2 rounded-lg border border-slate-700 cursor-pointer">
+            رفع شيت Excel
+            <input type="file" id="studentsExcelInput" accept=".xlsx,.xls,.csv" onchange="importStudentsExcel(event)" class="hidden">
+          </label>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs text-slate-300">
+            <thead class="bg-slate-900 text-cyan-400 border-b border-slate-700">
+              <tr>
+                <th class="p-2">الاسم</th>
+                <th class="p-2">الهاتف</th>
+                <th class="p-2">الصف</th>
+                <th class="p-2">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="studentsRosterBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Students Export -->
       <div id="tabStudents" class="hidden space-y-4">
         <div class="flex justify-between items-center">
           <h4 class="text-sm font-bold text-cyan-300">سجل نتائج الاختبارات</h4>
@@ -92,6 +117,24 @@
     </div>
   </div>
 
+  <!-- نافذة تعديل بيانات الطالب -->
+  <div id="editStudentModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-6 w-full max-w-sm space-y-3">
+      <h4 class="text-sm font-bold text-cyan-300">تعديل بيانات الطالب</h4>
+      <input type="hidden" id="editStudentIdx" value="-1">
+      <input type="text" id="editStName" placeholder="اسم الطالب" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+      <input type="text" id="editStPhone" placeholder="الهاتف" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+      <select id="editStGrade" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+        <option value="p4">رابع ابتدائي</option><option value="p5">خامس ابتدائي</option><option value="p6">سادس ابتدائي</option>
+        <option value="m1">أول إعدادي</option><option value="m2">ثاني إعدادي</option><option value="m3">ثالث إعدادي</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeEditStudentModal()" class="bg-slate-800 text-slate-300 text-xs px-3.5 py-1.5 rounded-lg border border-slate-700">إلغاء</button>
+        <button type="button" onclick="saveEditedStudent()" class="btn-gradient text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">حفظ</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_QUESTIONS = [
       { grade: "m1", unit: "الوحدة الأولى", type: "mcq", text: "أي مما يلي يُعد من المكونات المادية (Hardware) للحاسوب؟", options: ["نظام التشغيل", "الشاشة", "برنامج المتصفح", "محرر النصوص"], correct: 1 },
@@ -99,6 +142,7 @@
     ];
 
     let questions = JSON.parse(localStorage.getItem('master_ict_questions')) || DEFAULT_QUESTIONS;
+    let studentsRoster = JSON.parse(localStorage.getItem('master_ict_students_roster')) || [];
     let studentResults = JSON.parse(localStorage.getItem('master_ict_results')) || [];
 
     function loginAdmin() {
@@ -107,6 +151,7 @@
         document.getElementById('adminContent').classList.remove('hidden');
         onQTypeChange();
         renderAdminQuestions();
+        renderStudentsRoster();
         renderStudentResults();
       } else {
         alert('كلمة المرور غير صحيحة.');
@@ -115,13 +160,18 @@
 
     function switchAdminTab(tab) {
       document.getElementById('tabQuestions').classList.add('hidden');
+      document.getElementById('tabRoster').classList.add('hidden');
       document.getElementById('tabStudents').classList.add('hidden');
       document.getElementById('tabQBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
+      document.getElementById('tabRBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
       document.getElementById('tabSBtn').className = "pb-2 text-slate-400 hover:text-slate-200";
 
       if (tab === 'questions') {
         document.getElementById('tabQuestions').classList.remove('hidden');
         document.getElementById('tabQBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
+      } else if (tab === 'roster') {
+        document.getElementById('tabRoster').classList.remove('hidden');
+        document.getElementById('tabRBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
       } else {
         document.getElementById('tabStudents').classList.remove('hidden');
         document.getElementById('tabSBtn').className = "pb-2 border-b-2 border-cyan-400 text-cyan-400";
@@ -227,6 +277,77 @@
       document.getElementById('editQIndex').value = '-1';
       document.getElementById('qText').value = '';
       document.getElementById('formTitle').textContent = 'إضافة سؤال جديد';
+    }
+
+    function importStudentsExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        studentsRoster = rows.map(r => ({
+          name: String(r['الاسم'] || r['اسم الطالب'] || r['name'] || '').trim(),
+          phone: String(r['الهاتف'] || r['الواتساب'] || r['phone'] || '').trim(),
+          grade: String(r['الصف'] || r['الصف الدراسي'] || r['grade'] || 'm1').trim() || 'm1'
+        })).filter(s => s.name || s.phone);
+        localStorage.setItem('master_ict_students_roster', JSON.stringify(studentsRoster));
+        renderStudentsRoster();
+        e.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderStudentsRoster() {
+      const tbody = document.getElementById('studentsRosterBody');
+      tbody.innerHTML = '';
+      studentsRoster.forEach((st, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="p-2 font-bold text-slate-200">${st.name}</td>
+          <td class="p-2 text-slate-400">${st.phone}</td>
+          <td class="p-2 text-slate-400">${st.grade}</td>
+          <td class="p-2 flex gap-2">
+            <button onclick="openEditStudentModal(${idx})" class="text-amber-400 hover:underline">تعديل</button>
+            <button onclick="deleteStudent(${idx})" class="text-red-400 hover:underline">حذف</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openEditStudentModal(idx) {
+      const st = studentsRoster[idx];
+      if (!st) return;
+      document.getElementById('editStudentIdx').value = idx;
+      document.getElementById('editStName').value = st.name || '';
+      document.getElementById('editStPhone').value = st.phone || '';
+      document.getElementById('editStGrade').value = st.grade || 'm1';
+      document.getElementById('editStudentModal').classList.remove('hidden');
+    }
+
+    function closeEditStudentModal() {
+      document.getElementById('editStudentModal').classList.add('hidden');
+    }
+
+    function saveEditedStudent() {
+      const idx = parseInt(document.getElementById('editStudentIdx').value, 10);
+      const name = document.getElementById('editStName').value.trim();
+      const phone = document.getElementById('editStPhone').value.trim();
+      const grade = document.getElementById('editStGrade').value;
+      studentsRoster[idx] = { ...studentsRoster[idx], name, phone, grade };
+      localStorage.setItem('master_ict_students_roster', JSON.stringify(studentsRoster));
+      renderStudentsRoster();
+      closeEditStudentModal();
+    }
+
+    function deleteStudent(idx) {
+      if (confirm('هل أنت متأكد من حذف الطالب؟')) {
+        studentsRoster.splice(idx, 1);
+        localStorage.setItem('master_ict_students_roster', JSON.stringify(studentsRoster));
+        renderStudentsRoster();
+      }
     }
 
     function renderStudentResults() {
