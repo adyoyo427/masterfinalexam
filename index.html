@@ -195,7 +195,7 @@
       </div>
 
       <p class="text-center text-[11px] text-slate-500">
-        حساب تجريبي افتراضي (في حال عدم رفع شيت طلاب بعد): <span class="text-slate-300 font-bold"></span> / كلمة المرور: <span class="text-slate-300 font-bold"></span>
+        حساب تجريبي افتراضي (في حال عدم رفع شيت طلاب بعد): <span class="text-slate-300 font-bold">01000000000</span> / كلمة المرور: <span class="text-slate-300 font-bold">1234</span>
       </p>
     </div>
   </main>
@@ -539,7 +539,7 @@
         <div>
           <h3 class="text-lg font-black text-white">قاعدة بيانات الطلاب (Excel / CSV)</h3>
           <p class="text-xs sm:text-sm text-slate-400">
-            ارفع ملف Excel/CSV يحتوي على: <span class="text-sky-300 font-bold">الاسم (Name)</span>، <span class="text-sky-300 font-bold">رقم الواتساب (WhatsApp)</span>، <span class="text-sky-300 font-bold">كلمة المرور (Password)</span>، واختيارياً <span class="text-sky-300 font-bold">الصف (Grade)</span>.
+            ارفع ملف Excel/CSV يحتوي على: <span class="text-sky-300 font-bold">الاسم (Name)</span>، <span class="text-sky-300 font-bold">رقم الواتساب (WhatsApp)</span>، <span class="text-sky-300 font-bold">كلمة المرور (Password)</span>، واختيارياً <span class="text-sky-300 font-bold">الصف (Grade)</span>. (يتم إضافة الطلاب الجدد أسفل القائمة الحالية دون مسح القديم).
           </p>
         </div>
 
@@ -549,7 +549,7 @@
             تحميل نموذج Excel
           </button>
           <label class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
-            رفع شيت الطلاب (.xlsx / .csv)
+            رفع وإضافة شيت طلاب (.xlsx / .csv)
             <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudentsRosterUpload(event)" class="hidden" />
           </label>
         </div>
@@ -584,7 +584,7 @@
               <th class="py-3 px-3">رقم الواتساب</th>
               <th class="py-3 px-3">كلمة المرور</th>
               <th class="py-3 px-3">الصف الافتراضي</th>
-              <th class="py-3 px-3">حذف</th>
+              <th class="py-3 px-3">الإجراءات</th>
             </tr>
           </thead>
           <tbody id="studentsRosterTbody" class="divide-y divide-slate-800/70"></tbody>
@@ -659,6 +659,55 @@
       </div>
     </div>
   </section>
+
+  <!-- نافذة تعديل بيانات الطالب (✏️ تعديل) -->
+  <div id="editStudentModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-black text-white">✏️ تعديل بيانات الطالب</h3>
+        <button type="button" onclick="closeEditStudentModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
+      </div>
+
+      <input type="hidden" id="editStudentOriginalPhone" />
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">اسم الطالب</label>
+        <input id="editStudentNameInput" type="text"
+          onkeydown="if(event.key==='Enter') saveEditedStudentRecord()"
+          class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">رقم الواتساب *</label>
+        <input id="editStudentPhoneInput" type="tel" dir="ltr"
+          onkeydown="if(event.key==='Enter') saveEditedStudentRecord()"
+          class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-left" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور *</label>
+        <input id="editStudentPassInput" type="text"
+          onkeydown="if(event.key==='Enter') saveEditedStudentRecord()"
+          class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">الصف الافتراضي</label>
+        <select id="editStudentGradeSelect" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold"></select>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeEditStudentModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-300 cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" onclick="saveEditedStudentRecord()"
+          class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs sm:text-sm font-black text-slate-950 cursor-pointer">
+          حفظ التعديلات ✓
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة كلمة مرور المشرف -->
   <div id="adminPassModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1596,12 +1645,12 @@
     }
 
     function populateAdminGradeSelectors() {
-      ['impGradeSelect', 'mngGradeSelect', 'addStGrade', 'editQGradeSelect'].forEach((id) => {
+      ['impGradeSelect', 'mngGradeSelect', 'addStGrade', 'editQGradeSelect', 'editStudentGradeSelect'].forEach((id) => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
         sel.innerHTML = '';
-        if (id === 'addStGrade') {
+        if (id === 'addStGrade' || id === 'editStudentGradeSelect') {
           const emptyOpt = document.createElement('option');
           emptyOpt.value = '';
           emptyOpt.textContent = 'كل المراحل';
@@ -1615,7 +1664,7 @@
         });
         if (prev && [...sel.options].some((o) => o.value === prev)) {
           sel.value = prev;
-        } else if (id !== 'addStGrade') {
+        } else if (id !== 'addStGrade' && id !== 'editStudentGradeSelect') {
           sel.value = 'g5';
         }
       });
@@ -2349,7 +2398,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // إدارة شيت الطلاب (master_ict_students_v1)
+    // إدارة شيت الطلاب (master_ict_students_v1) - دمج + تعديل + حذف
     // -------------------------------------------------------------------------
     function downloadStudentsTemplateXlsx() {
       if (typeof XLSX === 'undefined') return;
@@ -2403,9 +2452,28 @@
           return;
         }
 
-        saveStudentsRoster(parsed);
+        // دمج الشيت الجديد أسفل القائمة الحالية دون حذف القديم
+        const merged = [...getStudentsRoster()];
+        let appendedCount = 0;
+        let updatedCount = 0;
+
+        parsed.forEach((incoming) => {
+          const existingIdx = merged.findIndex((s) => normalizePhone(s.phone) === incoming.phone);
+          if (existingIdx >= 0) {
+            merged[existingIdx] = { ...merged[existingIdx], ...incoming };
+            updatedCount += 1;
+          } else {
+            merged.push(incoming);
+            appendedCount += 1;
+          }
+        });
+
+        saveStudentsRoster(merged);
         renderStudentsRosterTable();
-        showToast(`تم استيراد ${parsed.length} طالب بنجاح.`, 'success');
+        showToast(
+          `تم دمج الشيت بنجاح: إضافة ${appendedCount} طالب جديد${updatedCount > 0 ? ` وتحديث ${updatedCount} مكرر` : ''} مع الحفاظ على الطلاب السابقين.`,
+          'success'
+        );
       } catch (err) {
         console.error(err);
         showToast('حدث خطأ أثناء قراءة ملف الطلاب.', 'error');
@@ -2437,6 +2505,70 @@
       document.getElementById('addStPass').value = '';
       renderStudentsRosterTable();
       showToast('تم حفظ حساب الطالب.', 'success');
+    }
+
+    function openEditStudentModal(phone) {
+      const clean = normalizePhone(phone);
+      const list = getStudentsRoster();
+      const st = list.find((s) => normalizePhone(s.phone) === clean);
+      if (!st) {
+        showToast('تعذر العثور على بيانات الطالب.', 'error');
+        return;
+      }
+
+      populateAdminGradeSelectors();
+      document.getElementById('editStudentOriginalPhone').value = clean;
+      document.getElementById('editStudentNameInput').value = st.name || '';
+      document.getElementById('editStudentPhoneInput').value = st.phone || clean;
+      document.getElementById('editStudentPassInput').value = st.password || '';
+      document.getElementById('editStudentGradeSelect').value = st.gradeId || '';
+
+      document.getElementById('editStudentModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editStudentNameInput').focus(), 40);
+    }
+
+    function closeEditStudentModal() {
+      document.getElementById('editStudentModal').classList.add('hidden');
+      document.getElementById('editStudentOriginalPhone').value = '';
+    }
+
+    function saveEditedStudentRecord() {
+      const origPhone = normalizePhone(document.getElementById('editStudentOriginalPhone').value);
+      const name = document.getElementById('editStudentNameInput').value.trim();
+      const newPhone = normalizePhone(document.getElementById('editStudentPhoneInput').value);
+      const password = document.getElementById('editStudentPassInput').value.trim();
+      const gradeId = document.getElementById('editStudentGradeSelect').value;
+
+      if (!newPhone || !password) {
+        showToast('أدخل رقم الواتساب وكلمة المرور.', 'warning');
+        return;
+      }
+
+      const list = getStudentsRoster();
+      const targetIdx = list.findIndex((s) => normalizePhone(s.phone) === origPhone);
+      if (targetIdx < 0) {
+        showToast('تعذر حفظ التعديل لأن الطالب غير موجود.', 'error');
+        return;
+      }
+
+      const duplicateOther = list.some((s, i) => i !== targetIdx && normalizePhone(s.phone) === newPhone);
+      if (duplicateOther) {
+        showToast('رقم الواتساب مسجل لطالب آخر بالفعل.', 'error');
+        return;
+      }
+
+      list[targetIdx] = {
+        ...list[targetIdx],
+        name: name || `طالب (${newPhone})`,
+        phone: newPhone,
+        password,
+        gradeId
+      };
+
+      saveStudentsRoster(list);
+      closeEditStudentModal();
+      renderStudentsRosterTable();
+      showToast('تم تعديل بيانات الطالب وحفظها بنجاح.', 'success');
     }
 
     function removeStudentRecord(phone) {
@@ -2474,10 +2606,16 @@
           <td class="py-2.5 px-3 font-mono text-emerald-300">${escHtml(st.password)}</td>
           <td class="py-2.5 px-3 text-xs text-slate-300">${escHtml(gObj ? gObj.name : 'مفتوح لكل المراحل')}</td>
           <td class="py-2.5 px-3">
-            <button type="button" onclick="removeStudentRecord('${escAttr(st.phone)}')"
-              class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold cursor-pointer">
-              حذف
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openEditStudentModal('${escAttr(st.phone)}')"
+                class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 text-xs font-extrabold cursor-pointer">
+                ✏️ تعديل
+              </button>
+              <button type="button" onclick="removeStudentRecord('${escAttr(st.phone)}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
+                حذف
+              </button>
+            </div>
           </td>
         `;
         tbody.appendChild(tr);
