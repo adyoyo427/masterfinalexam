@@ -372,7 +372,7 @@
             تصدير المرحلة JSON
           </button>
           <button type="button" onclick="exportAllGradesFullJson()"
-            class="px-4 py.2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">
+            class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">
             تصدير جميع المراحل JSON
           </button>
         </div>
@@ -585,7 +585,7 @@
         <button type="button" onclick="toggleAppsScriptGuideModal(false)" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
       </div>
       <p class="text-xs sm:text-sm text-slate-300">
-        الصق كود <code class="text-emerald-300">deltaQuestions</code> في محرر Apps Script ثم احفظ واعمل <strong>Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy</strong>.
+        تأكد أن كود <code class="text-emerald-300">doGet</code> و <code class="text-emerald-300">doPost</code> (بما فيها <code class="text-emerald-300">deltaQuestions</code> و <code class="text-emerald-300">replaceStudents</code>) محفوظ في محرر Apps Script، ثم اعمل <strong>Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy</strong>.
       </p>
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button type="button" onclick="toggleAppsScriptGuideModal(false)"
@@ -849,7 +849,6 @@
       refreshAllViewsImmediately();
     }
 
-    // تتبع الأسئلة الجديدة والمعدّلة والمحذوفة فقط
     function getPendingUpserts() {
       try {
         const arr = JSON.parse(localStorage.getItem(DELTA_UPSERTS_KEY) || '[]');
@@ -972,7 +971,13 @@
       if (!state || typeof state !== 'object') return;
 
       if (Array.isArray(state.students) && state.students.length > 0) {
-        localStorage.setItem(STUDENTS_KEY, JSON.stringify(state.students));
+        const cleanedStudents = state.students.map((s) => ({
+          name: String(s.name || '').trim(),
+          phone: normalizePhone(s.phone),
+          password: normalizePassword(s.password),
+          gradeId: String(s.gradeId || '').trim()
+        })).filter((s) => s.phone && s.password);
+        localStorage.setItem(STUDENTS_KEY, JSON.stringify(cleanedStudents));
       }
 
       if (state.banks && typeof state.banks === 'object') {
@@ -1016,7 +1021,6 @@
       return { ok: true };
     }
 
-    // رفع الأسئلة الجديدة والمعدّلة والمحذوفة فقط
     async function pushDeltaUpdatesToGoogleSheets(silent = false) {
       const url = getGoogleSheetsUrl();
       if (!url) {
@@ -1187,8 +1191,8 @@
       s = s.replace(/[^\d+]/g, '');
       if (s.startsWith('+20')) s = '0' + s.slice(3);
       else if (s.startsWith('0020')) s = '0' + s.slice(4);
-      else if (s.startsWith('20') && s.length === 12) s = '0' + s.slice(2);
-      else if (/^[15]\d{9}$/.test(s)) s = '0' + s;
+      else if (s.startsWith('20') && s.length >= 11) s = '0' + s.slice(2);
+      else if (/^[15]\d+$/.test(s) && !s.startsWith('0')) s = '0' + s;
       return s;
     }
 
@@ -1897,11 +1901,14 @@
         'الميجابايت تساوي 1024 كيلوبايت | صح',
         'صل كل أداة بوظيفتها || الراوتر=ربط الأجهزة بالإنترنت | HDMI=نقل الصوت والصورة',
         'رتب خطوات حل المشكلات ترتيباً صحيحاً >> تحديد المشكلة | دراسة الحلول المحتملة | الاستعانة بالمعلم عند الحاجة'
-      ].join('\n');
+      ].join('
+');
     }
 
     function parseMultiFormatQuestions(rawText, defaultLessonName) {
-      const lines = String(rawText || '').split(/\r?\n/);
+      const lines = String(rawText || '').split(/
+?
+/);
       let activeLesson = String(defaultLessonName || '').trim() || 'الدرس الأول';
       const parsed = [];
 
@@ -2068,7 +2075,8 @@
             const lines = rows
               .map((r) => (Array.isArray(r) ? r.filter((c) => c !== undefined && c !== null && String(c).trim() !== '').join(' | ') : ''))
               .filter(Boolean);
-            totalAdded += appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(lines.join('\n'), defaultLesson));
+            totalAdded += appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(lines.join('
+'), defaultLesson));
           } else {
             const text = await file.text();
             totalAdded += appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(text, defaultLesson));
