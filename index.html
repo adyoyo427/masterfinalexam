@@ -2261,36 +2261,53 @@ function doPost(e) {
     }
 
     function onAdminManageGradeChange() {
-      const gradeId = document.getElementById('mngGradeSelect').value;
-      appState.checkedQuestionIds.clear();
-      toggleRenameSelectedLessonBar(false);
+  const gradeSelect = document.getElementById('mngGradeSelect');
+  const gradeId = gradeSelect ? gradeSelect.value : (appState.selectedGradeId || 'g5');
 
-      const lessons = getDynamicLessonsForGrade(gradeId);
-      const lSel = document.getElementById('mngLessonSelect');
-      lSel.innerHTML = '';
+  if (appState && appState.checkedQuestionIds) {
+    appState.checkedQuestionIds.clear();
+  }
+  if (typeof toggleRenameSelectedLessonBar === 'function') {
+    toggleRenameSelectedLessonBar(false);
+  }
 
-      const allOpt = document.createElement('option');
-      allOpt.value = '__ALL__';
-      allOpt.textContent = `جميع دروس هذه المرحلة (${getGradeQuestions(gradeId).length} سؤال)`;
-      lSel.appendChild(allOpt);
+  const lessons = typeof getDynamicLessonsForGrade === 'function'
+    ? getDynamicLessonsForGrade(gradeId)
+    : [];
+  const allGradeQs = typeof getGradeQuestions === 'function'
+    ? getGradeQuestions(gradeId)
+    : [];
 
-      const dl = document.getElementById('mngGradeLessonsDatalist');
-      dl.innerHTML = '';
+  const lSel = document.getElementById('mngLessonSelect');
+  if (lSel) {
+    lSel.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '__ALL__';
+    allOpt.textContent = `جميع دروس هذه المرحلة (${allGradeQs.length} سؤال)`;
+    lSel.appendChild(allOpt);
 
-      lessons.forEach((l) => {
-        const opt = document.createElement('option');
-        opt.value = l.name;
-        opt.textContent = `${l.name} (${l.count})`;
-        lSel.appendChild(opt);
+    lessons.forEach((l) => {
+      const opt = document.createElement('option');
+      opt.value = l.name;
+      opt.textContent = `${l.name} (${l.count})`;
+      lSel.appendChild(opt);
+    });
+  }
 
-        const dOpt = document.createElement('option');
-        dOpt.value = l.name;
-        dl.appendChild(dOpt);
-      });
+  const dl = document.getElementById('mngGradeLessonsDatalist');
+  if (dl) {
+    dl.innerHTML = '';
+    lessons.forEach((l) => {
+      const dOpt = document.createElement('option');
+      dOpt.value = l.name;
+      dl.appendChild(dOpt);
+    });
+  }
 
-      renderManageQuestionsList();
-    }
-
+  if (typeof renderManageQuestionsList === 'function') {
+    renderManageQuestionsList();
+  }
+}
     function getFilteredManageQuestions() {
       const gradeId = document.getElementById('mngGradeSelect').value;
       const lessonFilter = document.getElementById('mngLessonSelect').value;
