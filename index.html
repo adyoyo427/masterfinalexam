@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة الماستر للتكنولوجيا والذكاء الاصطناعى | اختبارات تفاعلية</title>
+  <title>منصة الماستر للتكنولوجيا والذكاء الاصطناعى | م / عمرو احمد </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -624,3 +624,2312 @@
         <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور *</label>
         <input id="editStudentPassInput" type="text"
           onkeydown="if(event.key==='Enter') saveEditedStudentRecord()"
+          class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">الصف الافتراضي</label>
+        <select id="editStudentGradeSelect" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold"></select>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeEditStudentModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-300 cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" onclick="saveEditedStudentRecord()"
+          class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs sm:text-sm font-black text-slate-950 cursor-pointer">
+          حفظ التعديلات ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة كلمة مرور المشرف -->
+  <div id="adminPassModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-white">دخول لوحة المشرف</h3>
+        <button type="button" onclick="closeAdminPassModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
+      </div>
+      <p class="text-xs text-slate-400">أدخل كلمة مرور المشرف لإدارة الأسئلة وشيت الطلاب والنتائج.</p>
+      <input id="adminPassField" type="password" placeholder="كلمة المرور..."
+        onkeydown="if(event.key==='Enter') submitAdminPassModal()"
+        class="glass-input w-full rounded-2xl px-4 py-3 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeAdminPassModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300 cursor-pointer">إلغاء</button>
+        <button type="button" onclick="submitAdminPassModal()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black cursor-pointer">دخول</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل السؤال الفردي -->
+  <div id="editQuestionModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-black text-white">✏️ تعديل السؤال</h3>
+        <button type="button" onclick="closeEditQuestionModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">الصف الدراسي</label>
+          <select id="editQGradeSelect" onchange="onEditQuestionGradeChange()"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">الدرس / الوحدة</label>
+          <input id="editQLessonInput" type="text" list="editQLessonsDatalist"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+          <datalist id="editQLessonsDatalist"></datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">نوع السؤال</label>
+          <select id="editQTypeSelect" onchange="renderEditQuestionFieldsByType()"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold">
+            <option value="mcq">اختيار من متعدد</option>
+            <option value="tf">صواب أو خطأ</option>
+            <option value="matching">توصيل</option>
+            <option value="order">ترتيب / سحب وإفلات</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">نص السؤال *</label>
+        <textarea id="editQPromptInput" rows="2"
+          class="glass-input w-full rounded-2xl p-3 text-xs sm:text-sm font-bold"></textarea>
+      </div>
+
+      <div id="editQDynamicFields" class="space-y-3 rounded-2xl bg-slate-900/75 border border-slate-800 p-4"></div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeEditQuestionModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-300 cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" onclick="saveEditedQuestion()"
+          class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs sm:text-sm font-black text-slate-950 cursor-pointer">
+          حفظ التعديلات ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD = 'amr2026';
+    const STUDENTS_KEY = 'master_ict_students_v1';
+    const RESULTS_KEY = 'master_ict_results_v1';
+    const SCHEDULES_KEY = 'master_ict_schedules_v1';
+    const GS_URL_KEY = 'master_ict_gs_webapp_url_v1';
+    const DELTA_UPSERTS_KEY = 'master_ict_pending_q_upserts_v1';
+    const DELTA_DELETED_KEY = 'master_ict_pending_q_deleted_v1';
+    const DEFAULT_GS_WEBAPP_URL = '';
+
+    const GRADES = [
+      { id: 'g4', name: 'الصف الرابع الابتدائي' },
+      { id: 'g5', name: 'الصف الخامس الابتدائي' },
+      { id: 'g6', name: 'الصف السادس الابتدائي' },
+      { id: 'prep1', name: 'الصف الأول الإعدادي' },
+      { id: 'prep2', name: 'الصف الثاني الإعدادي' },
+      { id: 'prep3', name: 'الصف الثالث الإعدادي' },
+      { id: 'sec1', name: 'الصف الأول الثانوي' },
+      { id: 'sec2', name: 'الصف الثاني الثانوي' }
+    ];
+
+    const SEED_DATA_BY_GRADE = {
+      g4: [
+        {
+          id: 'seed_g4_1',
+          lesson: 'المحور الأول - الدرس الأول: أدوات الاستكشافات العلمية',
+          type: 'mcq',
+          prompt: 'يستخدم نظام تحديد المواقع العالمي GPS .... للاتصال وتحديد المواقع',
+          options: ['الطائرات بدون طيار', 'الرادار المخترق للأرض', 'الأقمار الصناعية', 'مقياس المغناطيسية'],
+          correctIndex: 2
+        }
+      ],
+      g5: [
+        {
+          id: 'seed_g5_1',
+          lesson: 'المحور الأول - الدرس الأول: الأجهزة الملحقة بالحاسب الآلي',
+          type: 'mcq',
+          prompt: 'كابل ......... يربط أجهزة الحاسب الآلي بجهاز الراوتر',
+          options: ['ذاكرة الفلاش', 'Wi-Fi', 'USB', 'إيثرنت Ethernet'],
+          correctIndex: 3
+        }
+      ],
+      g6: [
+        {
+          id: 'seed_g6_1',
+          lesson: 'المحور الأول - الدرس الأول: مستكشفون نشطون',
+          type: 'tf',
+          prompt: 'تساعد أدوات الذكاء الاصطناعي في تسهيل الوصول للمعلومات وتحليل البيانات',
+          correctBoolean: true
+        }
+      ],
+      prep1: [
+        {
+          id: 'seed_prep1_1',
+          lesson: 'الوحدة الأولى - الدرس الأول: أساسيات الحوسبة',
+          type: 'mcq',
+          prompt: 'تُعد وحدة المعالجة المركزية CPU بمثابة ...... في جهاز الكمبيوتر',
+          options: ['العقل المدبر لمعالجة البيانات', 'وحدة طباعة الأوراق', 'كابل الشحن', 'شاشة العرض'],
+          correctIndex: 0
+        }
+      ],
+      prep2: [
+        {
+          id: 'seed_prep2_1',
+          lesson: 'الوحدة الأولى - الدرس الأول: الخوارزميات والبرمجة',
+          type: 'tf',
+          prompt: 'الخوارزمية هي مجموعة من الخطوات المنطقية المرتبة لحل مشكلة محددة',
+          correctBoolean: true
+        }
+      ],
+      prep3: [
+        {
+          id: 'seed_prep3_1',
+          lesson: 'الوحدة الأولى - الدرس الأول: تحليل البيانات والذكاء الاصطناعي',
+          type: 'tf',
+          prompt: 'تعتمد نماذج التعلم الآلي على جودة ودقة البيانات التدريبية',
+          correctBoolean: true
+        }
+      ],
+      sec1: [
+        {
+          id: 'seed_sec1_1',
+          lesson: 'الموضوع الأول: الأمن السيبراني وحماية البيانات',
+          type: 'mcq',
+          prompt: 'تُوفر المصادقة متعددة العوامل MFA ......',
+          options: ['طبقة حماية إضافية لتأمين الحسابات الرقمية', 'تبطيء سرعة المعالج', 'حذف الملفات تلقائياً', 'إيقاف الشبكة المحلية'],
+          correctIndex: 0
+        }
+      ],
+      sec2: [
+        {
+          id: 'seed_sec2_1',
+          lesson: 'المحور الأول - الدرس الأول: تطبيقات الذكاء الاصطناعي المتقدمة',
+          type: 'tf',
+          prompt: 'تُستخدم الشبكات العصبية الاصطناعية في التعرف على الصور واللغة الطبيعية',
+          correctBoolean: true
+        }
+      ]
+    };
+
+    function getGradeBankKey(gradeId) {
+      return `master_ict_qbank_${gradeId}`;
+    }
+
+    function initIsolatedGradeBanks() {
+      GRADES.forEach((g) => {
+        const key = getGradeBankKey(g.id);
+        if (localStorage.getItem(key) === null) {
+          const seed = SEED_DATA_BY_GRADE[g.id] || [];
+          localStorage.setItem(key, JSON.stringify(seed));
+        }
+      });
+    }
+
+    function getGradeQuestions(gradeId) {
+      if (!gradeId) return [];
+      try {
+        const raw = localStorage.getItem(getGradeBankKey(gradeId));
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveGradeQuestions(gradeId, questionsArray) {
+      if (!gradeId) return;
+      localStorage.setItem(getGradeBankKey(gradeId), JSON.stringify(Array.isArray(questionsArray) ? questionsArray : []));
+      refreshAllViewsImmediately();
+    }
+
+    function getPendingUpserts() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELTA_UPSERTS_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePendingUpserts(arr) {
+      localStorage.setItem(DELTA_UPSERTS_KEY, JSON.stringify(arr));
+      updatePendingDeltaBadge();
+    }
+
+    function getPendingDeletedIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELTA_DELETED_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePendingDeletedIds(arr) {
+      localStorage.setItem(DELTA_DELETED_KEY, JSON.stringify(arr));
+      updatePendingDeltaBadge();
+    }
+
+    function markQuestionUpserted(gradeId, questionObj) {
+      if (!questionObj || !questionObj.id) return;
+      const deleted = getPendingDeletedIds().filter((id) => id !== questionObj.id);
+      savePendingDeletedIds(deleted);
+
+      const upserts = getPendingUpserts().filter((item) => item.question?.id !== questionObj.id);
+      upserts.push({ gradeId, question: questionObj });
+      savePendingUpserts(upserts);
+    }
+
+    function markQuestionDeleted(questionId) {
+      if (!questionId) return;
+      const upserts = getPendingUpserts().filter((item) => item.question?.id !== questionId);
+      savePendingUpserts(upserts);
+
+      const deleted = getPendingDeletedIds();
+      if (!deleted.includes(questionId)) {
+        deleted.push(questionId);
+        savePendingDeletedIds(deleted);
+      }
+    }
+
+    function updatePendingDeltaBadge() {
+      const badge = document.getElementById('pendingDeltaBadge');
+      if (!badge) return;
+      const u = getPendingUpserts().length;
+      const d = getPendingDeletedIds().length;
+      badge.textContent = `${u} جديد/معدّل، ${d} محذوف`;
+    }
+
+    function refreshAllViewsImmediately() {
+      updatePendingDeltaBadge();
+      if (appState.isAdmin) {
+        onAdminImportGradeChange();
+        onAdminManageGradeChange();
+        renderStudentsRosterTable();
+      }
+      if (appState.currentStudent) {
+        populateStudentGradeDropdown(appState.selectedGradeId);
+      } else if (document.getElementById('stWhatsappInput')?.value || document.getElementById('stPasswordInput')?.value) {
+        verifyStudentLive();
+      }
+    }
+
+    function getDynamicLessonsForGrade(gradeId) {
+      const qs = getGradeQuestions(gradeId);
+      const countsMap = new Map();
+      qs.forEach((q) => {
+        const lessonName = String(q.lesson || 'درس عام').trim() || 'درس عام';
+        countsMap.set(lessonName, (countsMap.get(lessonName) || 0) + 1);
+      });
+      const list = [];
+      countsMap.forEach((count, name) => list.push({ name, count }));
+      return list;
+    }
+
+    function getGoogleSheetsUrl() {
+      return (localStorage.getItem(GS_URL_KEY) || DEFAULT_GS_WEBAPP_URL || '').trim();
+    }
+
+    function setCloudStatusUI(mode, text) {
+      const pill = document.getElementById('cloudSyncPill');
+      const dot = document.getElementById('cloudSyncDot');
+      const label = document.getElementById('cloudSyncText');
+      if (!pill || !dot || !label) return;
+      pill.classList.remove('hidden');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'online' ? 'bg-emerald-400' : mode === 'syncing' ? 'bg-sky-400 animate-pulse' : 'bg-amber-400'
+      );
+    }
+
+    function setGsNote(msg) {
+      const el = document.getElementById('gsDebugNote');
+      if (el) el.textContent = msg || '';
+    }
+
+    function saveGoogleSheetsEndpoint() {
+      const url = (document.getElementById('gsWebAppUrlInput').value || '').trim();
+      if (!url) {
+        localStorage.removeItem(GS_URL_KEY);
+        setCloudStatusUI('local', 'وضع محلي');
+        setGsNote('');
+        showToast('تم إزالة رابط المزامنة السحابية.', 'info');
+        return;
+      }
+      localStorage.setItem(GS_URL_KEY, url);
+      syncFromGoogleSheets(true);
+    }
+
+    function applyCloudStateToLocal(state) {
+      if (!state || typeof state !== 'object') return;
+
+      if (Array.isArray(state.students) && state.students.length > 0) {
+        const cleanedStudents = state.students.map((s) => ({
+          name: String(s.name || '').trim(),
+          phone: normalizePhone(s.phone),
+          password: normalizePassword(s.password),
+          gradeId: String(s.gradeId || '').trim()
+        })).filter((s) => s.phone && s.password);
+        localStorage.setItem(STUDENTS_KEY, JSON.stringify(cleanedStudents));
+      }
+
+      if (state.banks && typeof state.banks === 'object') {
+        const hasCloudQuestions = Object.values(state.banks).some((arr) => Array.isArray(arr) && arr.length > 0);
+        if (hasCloudQuestions) {
+          GRADES.forEach((g) => {
+            if (Array.isArray(state.banks[g.id]) && state.banks[g.id].length > 0) {
+              localStorage.setItem(getGradeBankKey(g.id), JSON.stringify(state.banks[g.id]));
+            }
+          });
+        }
+      }
+
+      refreshAllViewsImmediately();
+    }
+
+    async function sendPostToAppsScript(url, payloadObj) {
+      const bodyStr = JSON.stringify(payloadObj);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+        if (res && res.ok) {
+          try {
+            const json = await res.json();
+            return { ok: Boolean(json && json.ok !== false) };
+          } catch (_) {
+            return { ok: true };
+          }
+        }
+      } catch (_) {}
+
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr
+      });
+      return { ok: true };
+    }
+
+    async function pushDeltaUpdatesToGoogleSheets(silent = false) {
+      const url = getGoogleSheetsUrl();
+      if (!url) {
+        if (!silent) showToast('أدخل رابط Google Apps Script أولاً.', 'warning');
+        return;
+      }
+
+      const upserts = getPendingUpserts();
+      const deletedIds = getPendingDeletedIds();
+      const students = getStudentsRoster();
+
+      if (!upserts.length && !deletedIds.length) {
+        await sendPostToAppsScript(url, { action: 'replaceStudents', students });
+        if (!silent) showToast('لا توجد أسئلة جديدة أو معدّلة للرفع؛ تم تحديث قائمة الطلاب فقط.', 'info');
+        return;
+      }
+
+      setCloudStatusUI('syncing', 'جاري رفع الجديد...');
+      try {
+        await sendPostToAppsScript(url, { action: 'replaceStudents', students });
+        await sendPostToAppsScript(url, { action: 'deltaQuestions', upserts, deletedIds });
+
+        savePendingUpserts([]);
+        savePendingDeletedIds([]);
+        setCloudStatusUI('online', 'متصل بـ Sheets');
+        const msg = `تم رفع ${upserts.length} سؤال جديد/معدّل وحذف ${deletedIds.length} فقط (${new Date().toLocaleTimeString('ar-EG')}).`;
+        setGsNote(msg);
+        if (!silent) showToast(msg, 'success');
+      } catch (err) {
+        console.error(err);
+        setCloudStatusUI('local', 'خطأ اتصال');
+        if (!silent) showToast('تعذر إرسال التحديثات إلى Google Sheets.', 'error');
+      }
+    }
+
+    async function syncFromGoogleSheets(showFeedback = false) {
+      const url = getGoogleSheetsUrl();
+      if (!url) {
+        setCloudStatusUI('local', 'وضع محلي');
+        return;
+      }
+      setCloudStatusUI('syncing', 'جاري السحب...');
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.ok && data.state) {
+          applyCloudStateToLocal(data.state);
+          setCloudStatusUI('online', 'متصل بـ Sheets');
+          const stCount = Array.isArray(data.state.students) ? data.state.students.length : 0;
+          const qCount = Object.values(data.state.banks || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+          setGsNote(`تم السحب والعرض فوراً — طلاب الشيت: ${stCount} | أسئلة الشيت: ${qCount}`);
+          if (showFeedback) showToast(`تم سحب ${stCount} طالب و${qCount} سؤال وعرضهم فوراً.`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        setCloudStatusUI('local', 'وضع محلي');
+        if (showFeedback) showToast('تعذر السحب من Google Sheets.', 'error');
+      }
+    }
+
+    async function pushResultToGoogleSheets(resultEntry) {
+      const url = getGoogleSheetsUrl();
+      if (!url) return;
+      try {
+        await sendPostToAppsScript(url, { action: 'appendResult', result: resultEntry });
+      } catch (err) {
+        console.error('Cloud result sync failed:', err);
+      }
+    }
+
+    function toggleAppsScriptGuideModal(open) {
+      document.getElementById('appsScriptGuideModal').classList.toggle('hidden', !open);
+    }
+
+    const appState = {
+      isAdmin: false,
+      adminLinkUnlocked: false,
+      currentStudent: null,
+      selectedGradeId: 'g5',
+      selectedLessonName: '',
+      activeExamQuestions: [],
+      studentAnswers: {},
+      timerId: null,
+      secondsRemaining: 0,
+      checkedQuestionIds: new Set(),
+      editingQuestionContext: null
+    };
+
+    function setAdminButtonVisibility(visible) {
+      const btn = document.getElementById('toggleAdminBtn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !visible);
+      btn.classList.toggle('flex', visible);
+    }
+
+    function getStudentPortalUrl() {
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+
+    function getAdminPortalUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('admin', ADMIN_PASSWORD);
+      return url.toString();
+    }
+
+    async function copyPortalLink(kind) {
+      const targetUrl = kind === 'admin' ? getAdminPortalUrl() : getStudentPortalUrl();
+      const label = kind === 'admin' ? 'رابط المشرف الخاص' : 'رابط الطلاب';
+      try {
+        await navigator.clipboard.writeText(targetUrl);
+        showToast(`تم نسخ ${label}: ${targetUrl}`, 'success');
+      } catch {
+        showToast(`${label}: ${targetUrl}`, 'info');
+      }
+    }
+
+    function resetExamSessionCompletely() {
+      if (appState.timerId) {
+        clearInterval(appState.timerId);
+        appState.timerId = null;
+      }
+      appState.secondsRemaining = 0;
+      appState.activeExamQuestions = [];
+      appState.studentAnswers = {};
+
+      const timerBadge = document.getElementById('examTimerBadge');
+      const timerText = document.getElementById('examTimerText');
+      if (timerBadge) timerBadge.classList.add('hidden');
+      if (timerText) timerText.textContent = '00:00';
+
+      const qContainer = document.getElementById('examQuestionsContainer');
+      if (qContainer) qContainer.innerHTML = '';
+
+      const revContainer = document.getElementById('resDetailedReview');
+      if (revContainer) revContainer.innerHTML = '';
+    }
+
+    function getStudentsRoster() {
+      try {
+        const raw = localStorage.getItem(STUDENTS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveStudentsRoster(list) {
+      localStorage.setItem(STUDENTS_KEY, JSON.stringify(list));
+      renderStudentsRosterTable();
+    }
+
+    function normalizeDigits(val) {
+      if (val === null || val === undefined) return '';
+      const arDigits = '٠١٢٣٤٥٦٧٨٩';
+      const faDigits = '۰۱۲۳۴۵۶۷۸۹';
+      let s = String(val).trim();
+      for (let i = 0; i < 10; i++) {
+        s = s.replace(new RegExp(arDigits[i], 'g'), String(i));
+        s = s.replace(new RegExp(faDigits[i], 'g'), String(i));
+      }
+      return s;
+    }
+
+    function normalizePhone(val) {
+      let s = normalizeDigits(val);
+      if (!s) return '';
+      s = s.replace(/[^\d+]/g, '');
+      if (s.startsWith('+20')) s = '0' + s.slice(3);
+      else if (s.startsWith('0020')) s = '0' + s.slice(4);
+      else if (s.startsWith('20') && s.length >= 11) s = '0' + s.slice(2);
+      else if (/^[15]\d+$/.test(s) && !s.startsWith('0')) s = '0' + s;
+      return s;
+    }
+
+    function normalizePassword(val) {
+      return normalizeDigits(val).trim();
+    }
+
+    function authenticateStudent(phoneInput, passInput) {
+      const phone = normalizePhone(phoneInput);
+      const pass = normalizePassword(passInput);
+      if (!phone || !pass) return null;
+
+      const roster = getStudentsRoster();
+      if (roster.length === 0) {
+        if (phone === '01000000000' && pass === '1234') {
+          return { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' };
+        }
+        return null;
+      }
+
+      const found = roster.find(
+        (st) => normalizePhone(st.phone) === phone && normalizePassword(st.password) === pass
+      );
+      if (!found) return null;
+
+      return {
+        name: String(found.name || '').trim() || `طالب (${phone})`,
+        phone,
+        gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
+      };
+    }
+
+    function verifyStudentLive() {
+      const phoneVal = document.getElementById('stWhatsappInput').value;
+      const passVal = document.getElementById('stPasswordInput').value;
+      const banner = document.getElementById('stVerifyBanner');
+      const selPanel = document.getElementById('stSelectionPanel');
+      const primaryBtn = document.getElementById('stPrimaryBtn');
+
+      if (!phoneVal.trim() && !passVal.trim()) {
+        resetExamSessionCompletely();
+        appState.currentStudent = null;
+        banner.classList.add('hidden');
+        selPanel.classList.add('hidden');
+        primaryBtn.textContent = 'تحقق وفتح الاختبار';
+        updateHeaderStudentBadge();
+        return null;
+      }
+
+      const matched = authenticateStudent(phoneVal, passVal);
+      banner.classList.remove('hidden');
+
+      if (matched) {
+        const isDifferentUser = !appState.currentStudent || appState.currentStudent.phone !== matched.phone;
+        if (isDifferentUser) {
+          resetExamSessionCompletely();
+          appState.currentStudent = matched;
+          populateStudentGradeDropdown(matched.gradeId);
+        }
+
+        banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
+        banner.textContent = `أهلاً بك يا ${matched.name} — تم فتح اختيار المرحلة والدرس.`;
+        selPanel.classList.remove('hidden');
+        primaryBtn.textContent = 'بدء الاختبار الآن ←';
+        updateHeaderStudentBadge();
+        return matched;
+      } else {
+        resetExamSessionCompletely();
+        appState.currentStudent = null;
+        selPanel.classList.add('hidden');
+        primaryBtn.textContent = 'تحقق وفتح الاختبار';
+        updateHeaderStudentBadge();
+
+        if (normalizePhone(phoneVal).length >= 8 && normalizePassword(passVal).length > 0) {
+          banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-rose-500/15 text-rose-300 border-rose-400/35';
+          banner.textContent = 'بيانات الدخول غير مطابقة لقاعدة بيانات الطلاب.';
+        } else {
+          banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-sky-500/10 text-sky-300 border-sky-400/25';
+          banner.textContent = 'أدخل رقم الواتساب وكلمة المرور للتحقق من حسابك.';
+        }
+        return null;
+      }
+    }
+
+    function updateHeaderStudentBadge() {
+      const badge = document.getElementById('headerStudentBadge');
+      const txt = document.getElementById('headerStudentBadgeText');
+      if (appState.currentStudent) {
+        badge.classList.remove('hidden');
+        txt.textContent = `${appState.currentStudent.name} (${appState.currentStudent.phone})`;
+      } else {
+        badge.classList.add('hidden');
+        txt.textContent = '';
+      }
+    }
+
+    function populateStudentGradeDropdown(preferredGradeId) {
+      const gSelect = document.getElementById('stGradeSelect');
+      gSelect.innerHTML = '';
+      GRADES.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.name;
+        gSelect.appendChild(opt);
+      });
+
+      const chosenGrade = GRADES.some((g) => g.id === preferredGradeId)
+        ? preferredGradeId
+        : appState.selectedGradeId;
+
+      gSelect.value = chosenGrade;
+      appState.selectedGradeId = chosenGrade;
+      populateStudentLessonsForGrade(chosenGrade);
+    }
+
+    function onStudentGradeSelectChange() {
+      resetExamSessionCompletely();
+      const gradeId = document.getElementById('stGradeSelect').value;
+      appState.selectedGradeId = gradeId;
+      appState.selectedLessonName = '';
+      populateStudentLessonsForGrade(gradeId);
+    }
+
+    function onStudentLessonSelectChange() {
+      resetExamSessionCompletely();
+      appState.selectedLessonName = document.getElementById('stLessonSelect').value;
+      updateStudentLessonMeta();
+    }
+
+    function populateStudentLessonsForGrade(gradeId) {
+      const lSelect = document.getElementById('stLessonSelect');
+      const lessons = getDynamicLessonsForGrade(gradeId);
+      lSelect.innerHTML = '';
+
+      if (lessons.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'لا توجد دروس مضافة لهذه المرحلة بعد';
+        lSelect.appendChild(opt);
+        appState.selectedLessonName = '';
+      } else {
+        lessons.forEach((l) => {
+          const opt = document.createElement('option');
+          opt.value = l.name;
+          opt.textContent = `${l.name} (${l.count} سؤال)`;
+          lSelect.appendChild(opt);
+        });
+        const keepPrev = lessons.some((l) => l.name === appState.selectedLessonName);
+        appState.selectedLessonName = keepPrev ? appState.selectedLessonName : lessons[0].name;
+        lSelect.value = appState.selectedLessonName;
+      }
+
+      updateStudentLessonMeta();
+    }
+
+    function updateStudentLessonMeta() {
+      const gradeId = document.getElementById('stGradeSelect').value;
+      const lessonName = document.getElementById('stLessonSelect').value;
+      const qs = getGradeQuestions(gradeId).filter((q) => (q.lesson || 'درس عام').trim() === lessonName);
+
+      document.getElementById('stLessonCountBadge').textContent = qs.length;
+
+      const sched = getLessonSchedule(gradeId, lessonName);
+      const dur = sched && Number(sched.duration) > 0 ? `${sched.duration} دقيقة` : 'مفتوح';
+      document.getElementById('stLessonDurationBadge').textContent = dur;
+    }
+
+    function handleStudentPrimaryAction() {
+      const st = verifyStudentLive();
+      if (!st) {
+        showToast('يرجى إدخال رقم واتساب وكلمة مرور صحيحين أولاً.', 'error');
+        return;
+      }
+      launchExamForSelectedLesson();
+    }
+
+    function logoutStudent() {
+      resetExamSessionCompletely();
+      appState.currentStudent = null;
+      appState.selectedLessonName = '';
+      document.getElementById('stWhatsappInput').value = '';
+      document.getElementById('stPasswordInput').value = '';
+      document.getElementById('stVerifyBanner').classList.add('hidden');
+      document.getElementById('stSelectionPanel').classList.add('hidden');
+      document.getElementById('stPrimaryBtn').textContent = 'تحقق وفتح الاختبار';
+      updateHeaderStudentBadge();
+      showMainScreen('login');
+      showToast('تم تسجيل الخروج وتصفير الجلسة.', 'info');
+    }
+
+    function switchLessonOrExit() {
+      resetExamSessionCompletely();
+      showMainScreen('login');
+      if (appState.currentStudent) {
+        populateStudentGradeDropdown(appState.selectedGradeId);
+      }
+    }
+
+    function launchExamForSelectedLesson() {
+      if (!appState.currentStudent) return;
+
+      resetExamSessionCompletely();
+
+      const gradeId = document.getElementById('stGradeSelect').value;
+      const lessonName = document.getElementById('stLessonSelect').value;
+      const gradeObj = GRADES.find((g) => g.id === gradeId);
+
+      if (!lessonName) {
+        showToast('لا يوجد درس محدد لهذه المرحلة.', 'warning');
+        return;
+      }
+
+      const sched = getLessonSchedule(gradeId, lessonName);
+      const now = Date.now();
+      if (sched?.start) {
+        const stTs = new Date(sched.start).getTime();
+        if (!Number.isNaN(stTs) && now < stTs) {
+          showToast('لم يحن موعد فتح هذا الاختبار بعد.', 'warning');
+          return;
+        }
+      }
+      if (sched?.end) {
+        const endTs = new Date(sched.end).getTime();
+        if (!Number.isNaN(endTs) && now > endTs) {
+          showToast('انتهى الوقت المتاح لدخول هذا الاختبار.', 'error');
+          return;
+        }
+      }
+
+      const lessonQuestions = getGradeQuestions(gradeId)
+        .filter((q) => (q.lesson || 'درس عام').trim() === lessonName)
+        .map((q) => JSON.parse(JSON.stringify(q)));
+
+      if (!lessonQuestions.length) {
+        showToast('لا توجد أسئلة مضافة في هذا الدرس بعد.', 'warning');
+        return;
+      }
+
+      appState.selectedGradeId = gradeId;
+      appState.selectedLessonName = lessonName;
+      appState.activeExamQuestions = lessonQuestions;
+      appState.studentAnswers = {};
+
+      document.getElementById('examGradeChip').textContent = gradeObj ? gradeObj.name : '';
+      document.getElementById('examLessonChip').textContent = lessonName;
+      document.getElementById('examStudentName').textContent = appState.currentStudent.name;
+      document.getElementById('examStudentPhone').textContent = appState.currentStudent.phone;
+
+      renderExamQuestions();
+      showMainScreen('exam');
+
+      const mins = Number(sched?.duration || 0);
+      startExamCountdown(mins);
+    }
+
+    function startExamCountdown(minutes) {
+      if (appState.timerId) {
+        clearInterval(appState.timerId);
+        appState.timerId = null;
+      }
+      const badge = document.getElementById('examTimerBadge');
+      const textEl = document.getElementById('examTimerText');
+
+      if (!minutes || minutes <= 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+
+      appState.secondsRemaining = Math.floor(minutes * 60);
+      badge.classList.remove('hidden');
+      updateTimerDisplay(textEl, appState.secondsRemaining);
+
+      appState.timerId = setInterval(() => {
+        appState.secondsRemaining -= 1;
+        updateTimerDisplay(textEl, Math.max(0, appState.secondsRemaining));
+        if (appState.secondsRemaining <= 0) {
+          clearInterval(appState.timerId);
+          appState.timerId = null;
+          showToast('انتهى وقت الاختبار! جاري التسليم التلقائي.', 'warning');
+          finishAndGradeExam(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay(el, totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
+    }
+
+    function renderExamQuestions() {
+      const host = document.getElementById('examQuestionsContainer');
+      host.innerHTML = '';
+
+      const typeNames = {
+        mcq: 'اختيار من متعدد',
+        tf: 'صواب أو خطأ',
+        matching: 'توصيل',
+        order: 'ترتيب / سحب وإفلات'
+      };
+
+      appState.activeExamQuestions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'glass-panel rounded-3xl p-5 sm:p-6 space-y-4';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center justify-center font-black text-sm shrink-0">
+                ${idx + 1}
+              </span>
+              <h3 class="text-sm sm:text-base font-extrabold text-white leading-relaxed">${escHtml(q.prompt)}</h3>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+              ${typeNames[q.type] || 'سؤال'}
+            </span>
+          </div>
+          <div id="exBody_${q.id}"></div>
+        `;
+        host.appendChild(card);
+        buildQuestionInteractiveUI(q, document.getElementById(`exBody_${q.id}`));
+      });
+    }
+
+    function buildQuestionInteractiveUI(q, container) {
+      if (q.type === 'mcq') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+        (q.options || []).forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `optBtn_${q.id}_${i}`;
+          btn.textContent = opt;
+          btn.className = 'w-full text-right px-4 py-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-sky-400/60 text-slate-200 font-bold text-xs sm:text-sm transition cursor-pointer';
+          btn.onclick = () => {
+            appState.studentAnswers[q.id] = i;
+            (q.options || []).forEach((_, idx) => {
+              const b = document.getElementById(`optBtn_${q.id}_${idx}`);
+              if (!b) return;
+              b.className = idx === i
+                ? 'w-full text-right px-4 py-3 rounded-2xl border-2 border-sky-400 bg-sky-500/20 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer'
+                : 'w-full text-right px-4 py-3 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-sky-400/60 text-slate-200 font-bold text-xs sm:text-sm transition cursor-pointer';
+            });
+          };
+          grid.appendChild(btn);
+        });
+        container.appendChild(grid);
+      } else if (q.type === 'tf') {
+        const wrap = document.createElement('div');
+        wrap.className = 'grid grid-cols-2 gap-3 max-w-md';
+        [{ v: true, label: 'صح ✓' }, { v: false, label: 'خطأ ✗' }].forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `tfBtn_${q.id}_${item.v}`;
+          btn.textContent = item.label;
+          btn.className = 'py-3 px-4 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-sky-400/60 text-slate-200 font-extrabold text-sm transition cursor-pointer';
+          btn.onclick = () => {
+            appState.studentAnswers[q.id] = item.v;
+            [true, false].forEach((bVal) => {
+              const b = document.getElementById(`tfBtn_${q.id}_${bVal}`);
+              if (!b) return;
+              b.className = bVal === item.v
+                ? 'py-3 px-4 rounded-2xl border-2 border-sky-400 bg-sky-500/20 text-white font-black text-sm transition cursor-pointer'
+                : 'py-3 px-4 rounded-2xl border border-slate-700/80 bg-slate-900/70 hover:border-sky-400/60 text-slate-200 font-extrabold text-sm transition cursor-pointer';
+            });
+          };
+          wrap.appendChild(btn);
+        });
+        container.appendChild(wrap);
+      } else if (q.type === 'matching') {
+        const pairs = q.pairs || [];
+        const rightChoices = [...pairs.map((p) => p.right)].sort(() => Math.random() - 0.5);
+        appState.studentAnswers[q.id] = {};
+        const list = document.createElement('div');
+        list.className = 'space-y-2.5';
+
+        pairs.forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-2xl bg-slate-900/70 border border-slate-800 p-3';
+          const opts = rightChoices.map((r) => `<option value="${escAttr(r)}">${escHtml(r)}</option>`).join('');
+          row.innerHTML = `
+            <div class="sm:col-span-5 text-xs sm:text-sm font-extrabold text-white">${escHtml(p.left)}</div>
+            <div class="hidden sm:flex sm:col-span-1 justify-center text-sky-400 font-bold">←</div>
+            <div class="sm:col-span-6">
+              <select onchange="appState.studentAnswers['${q.id}'][${idx}] = this.value"
+                class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold">
+                <option value="">اختر الإجابة المطابقة...</option>
+                ${opts}
+              </select>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      } else if (q.type === 'order') {
+        const shuffled = [...(q.items || [])].sort(() => Math.random() - 0.5);
+        appState.studentAnswers[q.id] = [...shuffled];
+        renderOrderQuestionCards(q.id, container);
+      }
+    }
+
+    function renderOrderQuestionCards(qId, container) {
+      container.innerHTML = '';
+      const arr = appState.studentAnswers[qId] || [];
+      let draggedIdx = null;
+
+      const list = document.createElement('div');
+      list.className = 'space-y-2';
+
+      arr.forEach((text, idx) => {
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.className = 'drag-item flex items-center justify-between gap-2 rounded-2xl bg-slate-900/85 border border-slate-700/80 px-4 py-3 text-xs sm:text-sm font-bold text-white cursor-grab';
+
+        card.addEventListener('dragstart', () => {
+          draggedIdx = idx;
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+        card.addEventListener('dragover', (e) => e.preventDefault());
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (draggedIdx === null || draggedIdx === idx) return;
+          const moved = arr.splice(draggedIdx, 1)[0];
+          arr.splice(idx, 0, moved);
+          renderOrderQuestionCards(qId, container);
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs font-black">${idx + 1}</span>
+            <span>${escHtml(text)}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="nudgeOrderItem('${qId}', ${idx}, -1)"
+              class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">▲</button>
+            <button type="button" onclick="nudgeOrderItem('${qId}', ${idx}, 1)"
+              class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">▼</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      container.appendChild(list);
+    }
+
+    function nudgeOrderItem(qId, idx, dir) {
+      const arr = appState.studentAnswers[qId];
+      if (!Array.isArray(arr)) return;
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      const moved = arr.splice(idx, 1)[0];
+      arr.splice(target, 0, moved);
+      const container = document.getElementById(`exBody_${qId}`);
+      if (container) renderOrderQuestionCards(qId, container);
+    }
+
+    function finishAndGradeExam(autoSubmitted) {
+      if (appState.timerId) {
+        clearInterval(appState.timerId);
+        appState.timerId = null;
+      }
+
+      const total = appState.activeExamQuestions.length;
+      let score = 0;
+      const reviews = [];
+
+      appState.activeExamQuestions.forEach((q, idx) => {
+        const ans = appState.studentAnswers[q.id];
+        let isCorrect = false;
+        let rightAnsText = '';
+
+        if (q.type === 'mcq') {
+          isCorrect = ans === q.correctIndex;
+          rightAnsText = (q.options || [])[q.correctIndex] || '';
+        } else if (q.type === 'tf') {
+          isCorrect = ans === q.correctBoolean;
+          rightAnsText = q.correctBoolean ? 'صح' : 'خطأ';
+        } else if (q.type === 'matching') {
+          const pairs = q.pairs || [];
+          isCorrect = pairs.length > 0 && pairs.every((p, i) => ans && ans[i] === p.right);
+          rightAnsText = pairs.map((p) => `${p.left} ← ${p.right}`).join(' | ');
+        } else if (q.type === 'order') {
+          const target = q.items || [];
+          isCorrect = target.length > 0 && Array.isArray(ans) && target.every((v, i) => ans[i] === v);
+          rightAnsText = target.join(' ← ');
+        }
+
+        if (isCorrect) score += 1;
+        reviews.push({ num: idx + 1, prompt: q.prompt, isCorrect, rightAnsText });
+      });
+
+      const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+      const gradeLabel = percent >= 90 ? 'ممتاز' : percent >= 75 ? 'جيد جداً' : percent >= 60 ? 'جيد' : percent >= 50 ? 'مقبول' : 'يحتاج مراجعة';
+      const gradeObj = GRADES.find((g) => g.id === appState.selectedGradeId);
+
+      const resultEntry = {
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        studentName: appState.currentStudent.name,
+        phone: appState.currentStudent.phone,
+        gradeId: appState.selectedGradeId,
+        gradeName: gradeObj ? gradeObj.name : '',
+        lesson: appState.selectedLessonName,
+        score,
+        total,
+        percent,
+        gradeLabel,
+        date: new Date().toLocaleString('ar-EG'),
+        autoSubmitted: Boolean(autoSubmitted)
+      };
+
+      const allResults = getResultsList();
+      allResults.unshift(resultEntry);
+      localStorage.setItem(RESULTS_KEY, JSON.stringify(allResults));
+      pushResultToGoogleSheets(resultEntry);
+
+      document.getElementById('resStudentName').textContent = resultEntry.studentName;
+      document.getElementById('resScoreRatio').textContent = `${score} / ${total}`;
+      document.getElementById('resPercent').textContent = `${percent}%`;
+      document.getElementById('resGradeText').textContent = gradeLabel;
+      document.getElementById('resMetaLine').textContent =
+        `${resultEntry.gradeName} • ${resultEntry.lesson} • واتساب: ${resultEntry.phone} • ${resultEntry.date}`;
+
+      const revHost = document.getElementById('resDetailedReview');
+      revHost.innerHTML = '';
+      reviews.forEach((r) => {
+        const div = document.createElement('div');
+        div.className = `glass-panel rounded-2xl p-4 border ${r.isCorrect ? 'border-emerald-500/35' : 'border-rose-500/35'}`;
+        div.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs sm:text-sm font-extrabold text-white">${r.num}. ${escHtml(r.prompt)}</div>
+            <span class="text-xs font-black px-2.5 py-0.5 rounded-lg ${r.isCorrect ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${r.isCorrect ? 'صحيح ✓' : 'خطأ ✗'}
+            </span>
+          </div>
+          <div class="text-xs text-slate-300 mt-1.5">الإجابة الصحيحة: <span class="text-sky-300 font-bold">${escHtml(r.rightAnsText)}</span></div>
+        `;
+        revHost.appendChild(div);
+      });
+
+      appState.activeExamQuestions = [];
+      appState.studentAnswers = {};
+      showMainScreen('result');
+    }
+
+    function handleHeaderAdminBtn() {
+      if (!appState.adminLinkUnlocked && !appState.isAdmin) return;
+      if (appState.isAdmin) {
+        exitAdminMode();
+      } else {
+        document.getElementById('adminPassField').value = '';
+        document.getElementById('adminPassModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPassField').focus(), 40);
+      }
+    }
+
+    function closeAdminPassModal() {
+      document.getElementById('adminPassModal').classList.add('hidden');
+    }
+
+    function submitAdminPassModal() {
+      const val = document.getElementById('adminPassField').value.trim();
+      if (val === ADMIN_PASSWORD) {
+        appState.adminLinkUnlocked = true;
+        setAdminButtonVisibility(true);
+        closeAdminPassModal();
+        enterAdminMode();
+      } else {
+        showToast('كلمة مرور المشرف غير صحيحة.', 'error');
+      }
+    }
+
+    function enterAdminMode() {
+      resetExamSessionCompletely();
+      appState.isAdmin = true;
+      appState.adminLinkUnlocked = true;
+      setAdminButtonVisibility(true);
+      document.getElementById('toggleAdminIcon').textContent = '🎓';
+      document.getElementById('toggleAdminLabel').textContent = 'العودة لبوابة الطالب';
+
+      document.getElementById('gsWebAppUrlInput').value = getGoogleSheetsUrl();
+      updatePendingDeltaBadge();
+      populateAdminGradeSelectors();
+      onAdminImportGradeChange();
+      onAdminManageGradeChange();
+      renderStudentsRosterTable();
+      populateResultsFilterDropdowns();
+      renderAdminResultsTable();
+
+      showMainScreen('admin');
+    }
+
+    function exitAdminMode() {
+      appState.isAdmin = false;
+      document.getElementById('toggleAdminIcon').textContent = '🔐';
+      document.getElementById('toggleAdminLabel').textContent = 'إدارة المنصة / دخول المشرف';
+      setAdminButtonVisibility(appState.adminLinkUnlocked);
+      showMainScreen('login');
+      if (appState.currentStudent) {
+        populateStudentGradeDropdown(appState.selectedGradeId);
+      }
+    }
+
+    function showMainScreen(name) {
+      document.getElementById('studentLoginView').classList.toggle('hidden', name !== 'login');
+      document.getElementById('studentExamView').classList.toggle('hidden', name !== 'exam');
+      document.getElementById('studentResultView').classList.toggle('hidden', name !== 'result');
+      document.getElementById('adminPortalView').classList.toggle('hidden', name !== 'admin');
+    }
+
+    function switchAdminTab(tab) {
+      ['import', 'manage', 'students', 'results'].forEach((t) => {
+        document.getElementById(`admTab_${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.adm-tab-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = active
+          ? 'adm-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-sky-500 text-slate-950 transition cursor-pointer'
+          : 'adm-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-slate-900/75 hover:bg-slate-800 text-slate-300 transition cursor-pointer';
+      });
+    }
+
+    function populateAdminGradeSelectors() {
+      ['impGradeSelect', 'mngGradeSelect', 'addStGrade', 'editQGradeSelect', 'editStudentGradeSelect'].forEach((id) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '';
+        if (id === 'addStGrade' || id === 'editStudentGradeSelect') {
+          const emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = 'كل المراحل';
+          sel.appendChild(emptyOpt);
+        }
+        GRADES.forEach((g) => {
+          const opt = document.createElement('option');
+          opt.value = g.id;
+          opt.textContent = g.name;
+          sel.appendChild(opt);
+        });
+        if (prev && [...sel.options].some((o) => o.value === prev)) {
+          sel.value = prev;
+        } else if (id !== 'addStGrade' && id !== 'editStudentGradeSelect') {
+          sel.value = 'g5';
+        }
+      });
+    }
+
+    function onAdminImportGradeChange() {
+      const gradeId = document.getElementById('impGradeSelect').value;
+      const lessons = getDynamicLessonsForGrade(gradeId);
+      const dl = document.getElementById('impGradeLessonsDatalist');
+      dl.innerHTML = '';
+      lessons.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.name;
+        dl.appendChild(opt);
+      });
+      const input = document.getElementById('impLessonNameInput');
+      if (lessons.length > 0 && !input.value.trim()) {
+        input.value = lessons[0].name;
+      } else if (lessons.length === 0) {
+        input.value = 'الدرس الأول';
+      }
+      loadScheduleInputsForImport();
+    }
+
+    function loadScheduleInputsForImport() {
+      const gradeId = document.getElementById('impGradeSelect').value;
+      const lessonName = document.getElementById('impLessonNameInput').value.trim() || 'الدرس الأول';
+      const sched = getLessonSchedule(gradeId, lessonName) || {};
+      document.getElementById('impDurationInput').value = sched.duration || 0;
+      document.getElementById('impStartScheduleInput').value = sched.start || '';
+      document.getElementById('impEndScheduleInput').value = sched.end || '';
+    }
+
+    function saveScheduleForImportLesson() {
+      const gradeId = document.getElementById('impGradeSelect').value;
+      const lessonName = document.getElementById('impLessonNameInput').value.trim() || 'الدرس الأول';
+      const duration = Math.max(0, Number(document.getElementById('impDurationInput').value || 0));
+      const start = document.getElementById('impStartScheduleInput').value;
+      const end = document.getElementById('impEndScheduleInput').value;
+
+      const map = getSchedulesMap();
+      map[`${gradeId}__${lessonName}`] = { duration, start, end };
+      localStorage.setItem(SCHEDULES_KEY, JSON.stringify(map));
+      showToast(`تم حفظ جدولة ومدة (${lessonName}) بنجاح.`, 'success');
+    }
+
+    function getSchedulesMap() {
+      try {
+        return JSON.parse(localStorage.getItem(SCHEDULES_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function getLessonSchedule(gradeId, lessonName) {
+      const map = getSchedulesMap();
+      return map[`${gradeId}__${lessonName}`] || null;
+    }
+
+    function fillImportFormatDemo() {
+      document.getElementById('impPasteTextarea').value = [
+        '# الدرس الأول: الأجهزة الملحقة بالحاسب الآلي',
+        'كابل ......... يربط أجهزة الحاسب الآلي بجهاز الراوتر | ذاكرة الفلاش | Wi-Fi | USB | إيثرنت Ethernet *',
+        'الميجابايت تساوي 1024 كيلوبايت | صح',
+        'صل كل أداة بوظيفتها || الراوتر=ربط الأجهزة بالإنترنت | HDMI=نقل الصوت والصورة',
+        'رتب خطوات حل المشكلات ترتيباً صحيحاً >> تحديد المشكلة | دراسة الحلول المحتملة | الاستعانة بالمعلم عند الحاجة'
+      ].join('\n');
+    }
+
+    function parseMultiFormatQuestions(rawText, defaultLessonName) {
+      const lines = String(rawText || '').split(/
+?
+/);
+      let activeLesson = String(defaultLessonName || '').trim() || 'الدرس الأول';
+      const parsed = [];
+
+      lines.forEach((rawLine, idx) => {
+        let line = rawLine.trim();
+        if (!line) return;
+        if (/^#+\s*=+\s*$/.test(line)) return;
+
+        if (line.startsWith('#')) {
+          const cleanHeader = line.replace(/^#+\s*/, '').replace(/^=+|=$/g, '').trim();
+          if (cleanHeader) activeLesson = cleanHeader;
+          return;
+        }
+
+        line = line.replace(/^\d+\s*[-–.)]\s*/, '').trim();
+
+        if (line.includes('||')) {
+          const [promptPart, pairsPart] = line.split('||').map((s) => s.trim());
+          const pairs = (pairsPart || '')
+            .split('|')
+            .map((seg) => {
+              const eqIdx = seg.indexOf('=');
+              if (eqIdx === -1) return null;
+              const left = seg.slice(0, eqIdx).trim();
+              const right = seg.slice(eqIdx + 1).trim();
+              return left && right ? { left, right } : null;
+            })
+            .filter(Boolean);
+
+          if (pairs.length >= 2) {
+            parsed.push({
+              id: `q_m_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              lesson: activeLesson,
+              type: 'matching',
+              prompt: promptPart || 'صل كل عنصر بما يناسبه:',
+              pairs
+            });
+          }
+          return;
+        }
+
+        if (line.includes('>>')) {
+          const [promptPart, itemsPart] = line.split('>>').map((s) => s.trim());
+          const items = (itemsPart || '').split('|').map((s) => s.trim()).filter(Boolean);
+          if (items.length >= 2) {
+            parsed.push({
+              id: `q_o_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              lesson: activeLesson,
+              type: 'order',
+              prompt: promptPart || 'رتب العناصر التالية ترتيباً صحيحاً:',
+              items
+            });
+          }
+          return;
+        }
+
+        if (line.includes('|')) {
+          const parts = line.split('|').map((s) => s.trim()).filter(Boolean);
+          if (parts.length < 2) return;
+          const prompt = parts[0];
+          const rest = parts.slice(1);
+
+          if (rest.length === 1 && /^(صح|خطأ|صواب|غلط)(\s*\*)?$/i.test(rest[0])) {
+            const isTrue = /^(صح|صواب)/i.test(rest[0].replace('*', '').trim());
+            parsed.push({
+              id: `q_tf_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              lesson: activeLesson,
+              type: 'tf',
+              prompt,
+              correctBoolean: isTrue
+            });
+            return;
+          }
+
+          let correctIndex = rest.findIndex((opt) => opt.includes('*'));
+          const cleanOptions = rest.map((opt) => opt.replace(/\*/g, '').trim()).filter(Boolean);
+          if (cleanOptions.length >= 2) {
+            if (correctIndex < 0) correctIndex = 0;
+            parsed.push({
+              id: `q_mcq_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              lesson: activeLesson,
+              type: 'mcq',
+              prompt,
+              options: cleanOptions,
+              correctIndex: Math.min(correctIndex, cleanOptions.length - 1)
+            });
+          }
+        }
+      });
+
+      return parsed;
+    }
+
+    function appendQuestionsToIsolatedGrade(gradeId, incomingList) {
+      if (!gradeId || !Array.isArray(incomingList) || !incomingList.length) return 0;
+      const existing = getGradeQuestions(gradeId);
+      let addedCount = 0;
+
+      incomingList.forEach((q) => {
+        const cleanLesson = String(q.lesson || 'الدرس الأول').trim() || 'الدرس الأول';
+        const isDuplicate = existing.some(
+          (ex) => (ex.lesson || '').trim() === cleanLesson && ex.prompt.trim() === q.prompt.trim()
+        );
+        if (!isDuplicate) {
+          const newQ = { ...q, lesson: cleanLesson };
+          existing.push(newQ);
+          markQuestionUpserted(gradeId, newQ);
+          addedCount += 1;
+        }
+      });
+
+      saveGradeQuestions(gradeId, existing);
+      return addedCount;
+    }
+
+    function importFromPasteTextarea() {
+      const gradeId = document.getElementById('impGradeSelect').value;
+      const defaultLesson = document.getElementById('impLessonNameInput').value.trim() || 'الدرس الأول';
+      const rawText = document.getElementById('impPasteTextarea').value;
+
+      if (!rawText.trim()) {
+        showToast('يرجى لصق الأسئلة أولاً.', 'warning');
+        return;
+      }
+
+      const parsed = parseMultiFormatQuestions(rawText, defaultLesson);
+      if (!parsed.length) {
+        showToast('لم يتم التعرف على صيغة أسئلة صالحة.', 'error');
+        return;
+      }
+
+      const added = appendQuestionsToIsolatedGrade(gradeId, parsed);
+      const gradeObj = GRADES.find((g) => g.id === gradeId);
+      showToast(`تمت إضافة ${added} سؤال جديد إلى (${gradeObj?.name || gradeId}) — جاهز للرفع السريع.`, 'success');
+    }
+
+    async function handleAdminQuestionFilesUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const gradeId = document.getElementById('impGradeSelect').value;
+      const defaultLesson = document.getElementById('impLessonNameInput').value.trim() || 'الدرس الأول';
+      let totalAdded = 0;
+
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        try {
+          if (lower.endsWith('.json')) {
+            const text = await file.text();
+            const json = JSON.parse(text);
+            const arr = Array.isArray(json) ? json : (Array.isArray(json?.questions) ? json.questions : []);
+            const normalized = arr.map((q, idx) => ({
+              ...q,
+              id: q.id || `q_json_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+              lesson: String(q.lesson || defaultLesson).trim() || defaultLesson
+            }));
+            totalAdded += appendQuestionsToIsolatedGrade(gradeId, normalized);
+          } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
+            if (typeof XLSX === 'undefined') continue;
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+            const lines = rows
+              .map((r) => (Array.isArray(r) ? r.filter((c) => c !== undefined && c !== null && String(c).trim() !== '').join(' | ') : ''))
+              .filter(Boolean);
+            totalAdded += appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(lines.join('\n'), defaultLesson));
+          } else {
+            const text = await file.text();
+            totalAdded += appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(text, defaultLesson));
+          }
+        } catch (err) {
+          console.error(err);
+          showToast(`تعذر قراءة الملف: ${file.name}`, 'error');
+        }
+      }
+
+      event.target.value = '';
+      const gradeObj = GRADES.find((g) => g.id === gradeId);
+      showToast(`تم استيراد ${totalAdded} سؤال جديد إلى (${gradeObj?.name || gradeId}).`, 'success');
+    }
+
+    function onAdminManageGradeChange() {
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      appState.checkedQuestionIds.clear();
+      toggleRenameSelectedLessonBar(false);
+
+      const lessons = getDynamicLessonsForGrade(gradeId);
+      const lSel = document.getElementById('mngLessonSelect');
+      lSel.innerHTML = '';
+
+      const allOpt = document.createElement('option');
+      allOpt.value = '__ALL__';
+      allOpt.textContent = `جميع دروس هذه المرحلة (${getGradeQuestions(gradeId).length} سؤال)`;
+      lSel.appendChild(allOpt);
+
+      const dl = document.getElementById('mngGradeLessonsDatalist');
+      dl.innerHTML = '';
+
+      lessons.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.name;
+        opt.textContent = `${l.name} (${l.count})`;
+        lSel.appendChild(opt);
+
+        const dOpt = document.createElement('option');
+        dOpt.value = l.name;
+        dl.appendChild(dOpt);
+      });
+
+      renderManageQuestionsList();
+    }
+
+    function getFilteredManageQuestions() {
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      const lessonFilter = document.getElementById('mngLessonSelect').value;
+      const searchQ = (document.getElementById('mngSearchInput').value || '').trim().toLowerCase();
+
+      return getGradeQuestions(gradeId).filter((q) => {
+        const qLesson = (q.lesson || 'درس عام').trim();
+        const matchLesson = lessonFilter === '__ALL__' || qLesson === lessonFilter;
+        const matchText = !searchQ || String(q.prompt || '').toLowerCase().includes(searchQ);
+        return matchLesson && matchText;
+      });
+    }
+
+    function renderManageQuestionsList() {
+      const filtered = getFilteredManageQuestions();
+      const host = document.getElementById('mngQuestionsContainer');
+      host.innerHTML = '';
+      updateManageSelectionBadges();
+
+      if (!filtered.length) {
+        host.innerHTML = `<div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-6 text-center text-xs sm:text-sm text-slate-400">لا توجد أسئلة مطابقة في هذه المرحلة.</div>`;
+        return;
+      }
+
+      filtered.forEach((q, idx) => {
+        const isChecked = appState.checkedQuestionIds.has(q.id);
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="flex items-start gap-3">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onToggleQuestionCheck('${q.id}', this.checked)"
+              class="mt-1 w-4 h-4 rounded accent-sky-400 cursor-pointer" />
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold text-white">${idx + 1}. ${escHtml(q.prompt)}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="text-[11px] px-2.5 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 font-bold">${escHtml(q.lesson || 'درس عام')}</span>
+                <span class="text-[11px] text-slate-400">النوع: ${escHtml(q.type)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openEditQuestionModal('${escAttr(q.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 text-xs font-extrabold cursor-pointer">
+              ✏️ تعديل
+            </button>
+            <button type="button" onclick="deleteSingleManageQuestion('${escAttr(q.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
+              حذف
+            </button>
+          </div>
+        `;
+        host.appendChild(row);
+      });
+    }
+
+    function openEditQuestionModal(questionId) {
+      const sourceGradeId = document.getElementById('mngGradeSelect').value;
+      const list = getGradeQuestions(sourceGradeId);
+      const q = list.find((item) => item.id === questionId);
+      if (!q) {
+        showToast('تعذر العثور على السؤال المطلوب تعديله.', 'error');
+        return;
+      }
+
+      appState.editingQuestionContext = {
+        sourceGradeId,
+        questionId,
+        questionCopy: JSON.parse(JSON.stringify(q))
+      };
+
+      populateAdminGradeSelectors();
+      document.getElementById('editQGradeSelect').value = sourceGradeId;
+      onEditQuestionGradeChange(q.lesson || 'الدرس الأول');
+      document.getElementById('editQTypeSelect').value = q.type || 'mcq';
+      document.getElementById('editQPromptInput').value = q.prompt || '';
+
+      renderEditQuestionFieldsByType(appState.editingQuestionContext.questionCopy);
+      document.getElementById('editQuestionModal').classList.remove('hidden');
+    }
+
+    function closeEditQuestionModal() {
+      document.getElementById('editQuestionModal').classList.add('hidden');
+      appState.editingQuestionContext = null;
+    }
+
+    function onEditQuestionGradeChange(presetLessonName = null) {
+      const gradeId = document.getElementById('editQGradeSelect').value;
+      const lessons = getDynamicLessonsForGrade(gradeId);
+      const dl = document.getElementById('editQLessonsDatalist');
+      dl.innerHTML = '';
+      lessons.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.name;
+        dl.appendChild(opt);
+      });
+
+      const lessonInput = document.getElementById('editQLessonInput');
+      if (typeof presetLessonName === 'string' && presetLessonName.trim()) {
+        lessonInput.value = presetLessonName.trim();
+      } else if (!lessonInput.value.trim()) {
+        lessonInput.value = lessons[0]?.name || 'الدرس الأول';
+      }
+    }
+
+    function renderEditQuestionFieldsByType(qData = null) {
+      const type = document.getElementById('editQTypeSelect').value;
+      const host = document.getElementById('editQDynamicFields');
+      const source = qData || appState.editingQuestionContext?.questionCopy || {};
+      host.innerHTML = '';
+
+      if (type === 'mcq') {
+        const opts = Array.isArray(source.options) && source.options.length >= 2 ? source.options : ['', '', '', ''];
+        const correctIdx = Number.isInteger(source.correctIndex) ? source.correctIndex : 0;
+
+        host.innerHTML = `
+          <div class="text-xs font-extrabold text-sky-300 mb-2">الخيارات وتحديد الإجابة الصحيحة:</div>
+          <div id="editMcqOptionsList" class="space-y-2"></div>
+        `;
+        const listEl = document.getElementById('editMcqOptionsList');
+        opts.forEach((optText, i) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `
+            <input type="radio" name="editMcqCorrectRadio" value="${i}" ${i === correctIdx ? 'checked' : ''}
+              class="w-4 h-4 accent-emerald-400 cursor-pointer" title="الإجابة الصحيحة" />
+            <input type="text" data-mcq-opt="${i}" value="${escAttr(optText)}" placeholder="الخيار ${i + 1}"
+              class="glass-input flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+          `;
+          listEl.appendChild(row);
+        });
+      } else if (type === 'tf') {
+        const isTrue = source.correctBoolean !== false;
+        host.innerHTML = `
+          <div class="text-xs font-extrabold text-sky-300 mb-2">الإجابة الصحيحة:</div>
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-bold cursor-pointer">
+              <input type="radio" name="editTfRadio" value="true" ${isTrue ? 'checked' : ''} class="w-4 h-4 accent-emerald-400" />
+              <span>صح ✓</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-bold cursor-pointer">
+              <input type="radio" name="editTfRadio" value="false" ${!isTrue ? 'checked' : ''} class="w-4 h-4 accent-rose-400" />
+              <span>خطأ ✗</span>
+            </label>
+          </div>
+        `;
+      } else if (type === 'matching') {
+        const pairs = Array.isArray(source.pairs) && source.pairs.length >= 2
+          ? source.pairs
+          : [{ left: '', right: '' }, { left: '', right: '' }];
+        const textVal = pairs.map((p) => `${p.left}=${p.right}`).join(' | ');
+        host.innerHTML = `
+          <label class="block text-xs font-extrabold text-sky-300 mb-1">
+            أزواج التوصيل (كل زوج بصيغة عنصر1=مطابق1 مفصولة بـ |):
+          </label>
+          <input id="editMatchPairsInput" type="text" value="${escAttr(textVal)}"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+        `;
+      } else if (type === 'order') {
+        const items = Array.isArray(source.items) && source.items.length >= 2 ? source.items : ['', '', ''];
+        host.innerHTML = `
+          <label class="block text-xs font-extrabold text-sky-300 mb-1">
+            عناصر الترتيب بالترتيب الصحيح (مفصولة بـ |):
+          </label>
+          <input id="editOrderItemsInput" type="text" value="${escAttr(items.join(' | '))}"
+            class="glass-input w-full rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" />
+        `;
+      }
+    }
+
+    function saveEditedQuestion() {
+      const ctx = appState.editingQuestionContext;
+      if (!ctx) return;
+
+      const targetGradeId = document.getElementById('editQGradeSelect').value;
+      const lessonName = document.getElementById('editQLessonInput').value.trim() || 'الدرس الأول';
+      const type = document.getElementById('editQTypeSelect').value;
+      const prompt = document.getElementById('editQPromptInput').value.trim();
+
+      if (!prompt) {
+        showToast('يرجى كتابة نص السؤال.', 'warning');
+        return;
+      }
+
+      const updatedQ = { id: ctx.questionId, lesson: lessonName, type, prompt };
+
+      if (type === 'mcq') {
+        const optInputs = [...document.querySelectorAll('#editMcqOptionsList [data-mcq-opt]')];
+        const options = optInputs.map((inp) => inp.value.trim()).filter(Boolean);
+        if (options.length < 2) {
+          showToast('أدخل خيارين على الأقل لسؤال الاختيار من متعدد.', 'warning');
+          return;
+        }
+        const checkedRadio = document.querySelector('input[name="editMcqCorrectRadio"]:checked');
+        const radioIdx = checkedRadio ? Number(checkedRadio.value) : 0;
+        updatedQ.options = options;
+        updatedQ.correctIndex = radioIdx >= 0 && radioIdx < options.length ? radioIdx : 0;
+      } else if (type === 'tf') {
+        const checkedTf = document.querySelector('input[name="editTfRadio"]:checked');
+        updatedQ.correctBoolean = checkedTf ? checkedTf.value === 'true' : true;
+      } else if (type === 'matching') {
+        const rawPairs = document.getElementById('editMatchPairsInput')?.value || '';
+        const pairs = rawPairs
+          .split('|')
+          .map((seg) => {
+            const eq = seg.indexOf('=');
+            if (eq === -1) return null;
+            const left = seg.slice(0, eq).trim();
+            const right = seg.slice(eq + 1).trim();
+            return left && right ? { left, right } : null;
+          })
+          .filter(Boolean);
+        if (pairs.length < 2) {
+          showToast('أدخل زوجين على الأقل بصيغة عنصر=مطابق مفصولة بـ |.', 'warning');
+          return;
+        }
+        updatedQ.pairs = pairs;
+      } else if (type === 'order') {
+        const rawItems = document.getElementById('editOrderItemsInput')?.value || '';
+        const items = rawItems.split('|').map((s) => s.trim()).filter(Boolean);
+        if (items.length < 2) {
+          showToast('أدخل عنصرين على الأقل للترتيب مفصولة بـ |.', 'warning');
+          return;
+        }
+        updatedQ.items = items;
+      }
+
+      if (ctx.sourceGradeId === targetGradeId) {
+        const list = getGradeQuestions(targetGradeId);
+        const idx = list.findIndex((item) => item.id === ctx.questionId);
+        if (idx >= 0) list[idx] = updatedQ;
+        else list.push(updatedQ);
+        markQuestionUpserted(targetGradeId, updatedQ);
+        saveGradeQuestions(targetGradeId, list);
+      } else {
+        const oldList = getGradeQuestions(ctx.sourceGradeId).filter((item) => item.id !== ctx.questionId);
+        saveGradeQuestions(ctx.sourceGradeId, oldList);
+        const newList = getGradeQuestions(targetGradeId);
+        newList.push(updatedQ);
+        markQuestionUpserted(targetGradeId, updatedQ);
+        saveGradeQuestions(targetGradeId, newList);
+      }
+
+      closeEditQuestionModal();
+      showToast('تم حفظ تعديل السؤال وتجهيزه للرفع السريع.', 'success');
+    }
+
+    function onToggleQuestionCheck(qId, checked) {
+      if (checked) appState.checkedQuestionIds.add(qId);
+      else appState.checkedQuestionIds.delete(qId);
+      updateManageSelectionBadges();
+    }
+
+    function updateManageSelectionBadges() {
+      const c = appState.checkedQuestionIds.size;
+      document.getElementById('mngSelectedCount1').textContent = c;
+      document.getElementById('mngSelectedCount2').textContent = c;
+    }
+
+    function selectAllFilteredQuestions(flag) {
+      const filtered = getFilteredManageQuestions();
+      appState.checkedQuestionIds.clear();
+      if (flag) filtered.forEach((q) => appState.checkedQuestionIds.add(q.id));
+      renderManageQuestionsList();
+    }
+
+    function toggleRenameSelectedLessonBar(forceOpen = null) {
+      const box = document.getElementById('renameSelectedLessonBox');
+      const open = forceOpen !== null ? Boolean(forceOpen) : box.classList.contains('hidden');
+      if (open && !appState.checkedQuestionIds.size) {
+        showToast('حدد سؤالاً واحداً على الأقل لتغيير اسم درسه.', 'warning');
+        return;
+      }
+      box.classList.toggle('hidden', !open);
+      if (open) {
+        const input = document.getElementById('newBatchLessonNameInput');
+        input.value = '';
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+
+    function applyBatchLessonRename() {
+      if (!appState.checkedQuestionIds.size) {
+        showToast('لم يتم تحديد أي أسئلة.', 'warning');
+        return;
+      }
+      const newName = document.getElementById('newBatchLessonNameInput').value.trim();
+      if (!newName) {
+        showToast('اكتب اسم الدرس الجديد أولاً.', 'warning');
+        return;
+      }
+
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      const allQs = getGradeQuestions(gradeId);
+      let updated = 0;
+
+      allQs.forEach((q) => {
+        if (appState.checkedQuestionIds.has(q.id)) {
+          q.lesson = newName;
+          markQuestionUpserted(gradeId, q);
+          updated += 1;
+        }
+      });
+
+      saveGradeQuestions(gradeId, allQs);
+      appState.checkedQuestionIds.clear();
+      toggleRenameSelectedLessonBar(false);
+      showToast(`تم تغيير اسم الدرس لـ ${updated} سؤال إلى «${newName}» بنجاح.`, 'success');
+    }
+
+    function deleteCheckedQuestions() {
+      if (!appState.checkedQuestionIds.size) {
+        showToast('حدد أسئلة للحذف أولاً.', 'warning');
+        return;
+      }
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      appState.checkedQuestionIds.forEach((id) => markQuestionDeleted(id));
+      const remaining = getGradeQuestions(gradeId).filter((q) => !appState.checkedQuestionIds.has(q.id));
+      appState.checkedQuestionIds.clear();
+      saveGradeQuestions(gradeId, remaining);
+      showToast('تم حذف الأسئلة المحددة وتسجيل حذفها للرفع السريع.', 'success');
+    }
+
+    function deleteSingleManageQuestion(qId) {
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      markQuestionDeleted(qId);
+      const remaining = getGradeQuestions(gradeId).filter((q) => q.id !== qId);
+      appState.checkedQuestionIds.delete(qId);
+      saveGradeQuestions(gradeId, remaining);
+      showToast('تم حذف السؤال.', 'info');
+    }
+
+    function clearEntireSelectedGradeBank() {
+      const gradeId = document.getElementById('mngGradeSelect').value;
+      const gradeObj = GRADES.find((g) => g.id === gradeId);
+      getGradeQuestions(gradeId).forEach((q) => markQuestionDeleted(q.id));
+      appState.checkedQuestionIds.clear();
+      saveGradeQuestions(gradeId, []);
+      showToast(`تم حذف أسئلة (${gradeObj?.name || gradeId}) فقط.`, 'warning');
+    }
+
+    function exportSelectedGradeJson(selectElementId) {
+      const gradeId = document.getElementById(selectElementId).value;
+      const gradeObj = GRADES.find((g) => g.id === gradeId);
+      const questions = getGradeQuestions(gradeId);
+      downloadJsonBlob(
+        {
+          platform: 'منصة الماستر للتكنولوجيا والذكاء الاصطناعى',
+          gradeId,
+          gradeName: gradeObj ? gradeObj.name : gradeId,
+          exportedAt: new Date().toISOString(),
+          questions
+        },
+        `master_ict_${gradeId}_${new Date().toISOString().slice(0, 10)}.json`
+      );
+      showToast('تم تصدير بنك أسئلة المرحلة بصيغة JSON.', 'success');
+    }
+
+    function exportAllGradesFullJson() {
+      const payload = {
+        platform: 'منصة الماستر للتكنولوجيا والذكاء الاصطناعى',
+        exportedAt: new Date().toISOString(),
+        banks: GRADES.reduce((acc, g) => {
+          acc[g.id] = { gradeName: g.name, questions: getGradeQuestions(g.id) };
+          return acc;
+        }, {})
+      };
+      downloadJsonBlob(payload, `master_ict_all_grades_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('تم تصدير بنوك جميع المراحل بصيغة JSON.', 'success');
+    }
+
+    function downloadJsonBlob(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadStudentsTemplateXlsx() {
+      if (typeof XLSX === 'undefined') return;
+      const rows = [
+        { Name: 'أحمد محمود', WhatsApp: '01000000000', Password: '1234', Grade: 'g5' },
+        { Name: 'مريم علي', WhatsApp: '01011111111', Password: '5678', Grade: 'g4' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Students');
+      XLSX.writeFile(wb, 'نموذج_شيت_الطلاب.xlsx');
+    }
+
+    async function handleStudentsRosterUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || typeof XLSX === 'undefined') return;
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+
+        const parsed = [];
+        rows.forEach((r) => {
+          const keys = Object.keys(r);
+          const nameKey = keys.find((k) => /name|اسم|طالب/i.test(k));
+          const phoneKey = keys.find((k) => /whatsapp|phone|mobile|واتس|رقم|موبايل|هاتف|تليفون/i.test(k));
+          const passKey = keys.find((k) => /pass|pwd|كلمة|باسورد|مرور/i.test(k));
+          const gradeKey = keys.find((k) => /grade|صف|مرحلة/i.test(k));
+
+          const phone = normalizePhone(phoneKey ? r[phoneKey] : '');
+          const password = normalizePassword(passKey ? r[passKey] : '');
+          const name = String(nameKey ? r[nameKey] : '').trim() || `طالب (${phone})`;
+          const rawGrade = String(gradeKey ? r[gradeKey] : '').trim();
+
+          let gradeId = '';
+          if (GRADES.some((g) => g.id === rawGrade)) gradeId = rawGrade;
+          else {
+            const byName = GRADES.find((g) => rawGrade && g.name.includes(rawGrade));
+            if (byName) gradeId = byName.id;
+          }
+
+          if (phone && password) parsed.push({ name, phone, password, gradeId });
+        });
+
+        if (!parsed.length) {
+          showToast('لم يتم العثور على بيانات صالحة في الملف.', 'error');
+          return;
+        }
+
+        const merged = [...getStudentsRoster()];
+        let appendedCount = 0;
+        let updatedCount = 0;
+
+        parsed.forEach((incoming) => {
+          const existingIdx = merged.findIndex((s) => normalizePhone(s.phone) === incoming.phone);
+          if (existingIdx >= 0) {
+            merged[existingIdx] = { ...merged[existingIdx], ...incoming };
+            updatedCount += 1;
+          } else {
+            merged.push(incoming);
+            appendedCount += 1;
+          }
+        });
+
+        saveStudentsRoster(merged);
+        showToast(
+          `تم دمج الشيت بنجاح: إضافة ${appendedCount} طالب جديد${updatedCount > 0 ? ` وتحديث ${updatedCount} مكرر` : ''}.`,
+          'success'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء قراءة ملف الطلاب.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function addManualStudentRecord() {
+      const name = document.getElementById('addStName').value.trim();
+      const phone = normalizePhone(document.getElementById('addStPhone').value);
+      const password = normalizePassword(document.getElementById('addStPass').value);
+      const gradeId = document.getElementById('addStGrade').value;
+
+      if (!phone || !password) {
+        showToast('أدخل رقم الواتساب وكلمة المرور.', 'warning');
+        return;
+      }
+
+      const list = getStudentsRoster();
+      const idx = list.findIndex((s) => normalizePhone(s.phone) === phone);
+      const item = { name: name || `طالب (${phone})`, phone, password, gradeId };
+      if (idx >= 0) list[idx] = item;
+      else list.push(item);
+
+      saveStudentsRoster(list);
+      document.getElementById('addStName').value = '';
+      document.getElementById('addStPhone').value = '';
+      document.getElementById('addStPass').value = '';
+      showToast('تم حفظ حساب الطالب.', 'success');
+    }
+
+    function openEditStudentModal(phone) {
+      const clean = normalizePhone(phone);
+      const list = getStudentsRoster();
+      const st = list.find((s) => normalizePhone(s.phone) === clean);
+      if (!st) {
+        showToast('تعذر العثور على بيانات الطالب.', 'error');
+        return;
+      }
+
+      populateAdminGradeSelectors();
+      document.getElementById('editStudentOriginalPhone').value = clean;
+      document.getElementById('editStudentNameInput').value = st.name || '';
+      document.getElementById('editStudentPhoneInput').value = st.phone || clean;
+      document.getElementById('editStudentPassInput').value = st.password || '';
+      document.getElementById('editStudentGradeSelect').value = st.gradeId || '';
+
+      document.getElementById('editStudentModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editStudentNameInput').focus(), 40);
+    }
+
+    function closeEditStudentModal() {
+      document.getElementById('editStudentModal').classList.add('hidden');
+      document.getElementById('editStudentOriginalPhone').value = '';
+    }
+
+    function saveEditedStudentRecord() {
+      const origPhone = normalizePhone(document.getElementById('editStudentOriginalPhone').value);
+      const name = document.getElementById('editStudentNameInput').value.trim();
+      const newPhone = normalizePhone(document.getElementById('editStudentPhoneInput').value);
+      const password = normalizePassword(document.getElementById('editStudentPassInput').value);
+      const gradeId = document.getElementById('editStudentGradeSelect').value;
+
+      if (!newPhone || !password) {
+        showToast('أدخل رقم الواتساب وكلمة المرور.', 'warning');
+        return;
+      }
+
+      const list = getStudentsRoster();
+      const targetIdx = list.findIndex((s) => normalizePhone(s.phone) === origPhone);
+      if (targetIdx < 0) {
+        showToast('تعذر حفظ التعديل لأن الطالب غير موجود.', 'error');
+        return;
+      }
+
+      const duplicateOther = list.some((s, i) => i !== targetIdx && normalizePhone(s.phone) === newPhone);
+      if (duplicateOther) {
+        showToast('رقم الواتساب مسجل لطالب آخر بالفعل.', 'error');
+        return;
+      }
+
+      list[targetIdx] = {
+        ...list[targetIdx],
+        name: name || `طالب (${newPhone})`,
+        phone: newPhone,
+        password,
+        gradeId
+      };
+
+      saveStudentsRoster(list);
+      closeEditStudentModal();
+      showToast('تم تعديل بيانات الطالب وحفظها بنجاح.', 'success');
+    }
+
+    function removeStudentRecord(phone) {
+      const clean = normalizePhone(phone);
+      const filtered = getStudentsRoster().filter((s) => normalizePhone(s.phone) !== clean);
+      saveStudentsRoster(filtered);
+      showToast('تم حذف الطالب.', 'info');
+    }
+
+    function clearAllStudentsRoster() {
+      saveStudentsRoster([]);
+      showToast('تم مسح شيت الطلاب.', 'warning');
+    }
+
+    function renderStudentsRosterTable() {
+      const list = getStudentsRoster();
+      const badge = document.getElementById('studentsTotalBadge');
+      if (badge) badge.textContent = list.length;
+      const tbody = document.getElementById('studentsRosterTbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">لا يوجد طلاب مسجلون في الشيت حالياً.</td></tr>`;
+        return;
+      }
+
+      list.forEach((st, i) => {
+        const gObj = GRADES.find((g) => g.id === st.gradeId);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 px-3">${i + 1}</td>
+          <td class="py-2.5 px-3 font-bold text-white">${escHtml(st.name)}</td>
+          <td class="py-2.5 px-3 font-mono text-sky-300" dir="ltr">${escHtml(st.phone)}</td>
+          <td class="py-2.5 px-3 font-mono text-emerald-300">${escHtml(st.password)}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-300">${escHtml(gObj ? gObj.name : 'مفتوح لكل المراحل')}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openEditStudentModal('${escAttr(st.phone)}')"
+                class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 text-xs font-extrabold cursor-pointer">
+                ✏️ تعديل
+              </button>
+              <button type="button" onclick="removeStudentRecord('${escAttr(st.phone)}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
+                حذف
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function getResultsList() {
+      try {
+        const raw = localStorage.getItem(RESULTS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function populateResultsFilterDropdowns() {
+      const gSel = document.getElementById('resFilterGradeSelect');
+      gSel.innerHTML = '<option value="__ALL__">جميع المراحل</option>';
+      GRADES.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.name;
+        gSel.appendChild(opt);
+      });
+      onResultsGradeFilterChange();
+    }
+
+    function onResultsGradeFilterChange() {
+      const gradeId = document.getElementById('resFilterGradeSelect').value;
+      const lSel = document.getElementById('resFilterLessonSelect');
+      lSel.innerHTML = '<option value="__ALL__">جميع الدروس</option>';
+
+      if (gradeId !== '__ALL__') {
+        const lessons = getDynamicLessonsForGrade(gradeId);
+        lessons.forEach((l) => {
+          const opt = document.createElement('option');
+          opt.value = l.name;
+          opt.textContent = l.name;
+          lSel.appendChild(opt);
+        });
+      }
+      renderAdminResultsTable();
+    }
+
+    function getFilteredResults() {
+      const gFilter = document.getElementById('resFilterGradeSelect')?.value || '__ALL__';
+      const lFilter = document.getElementById('resFilterLessonSelect')?.value || '__ALL__';
+
+      return getResultsList().filter((r) => {
+        const matchG = gFilter === '__ALL__' || r.gradeId === gFilter;
+        const matchL = lFilter === '__ALL__' || r.lesson === lFilter;
+        return matchG && matchL;
+      });
+    }
+
+    function renderAdminResultsTable() {
+      const list = getFilteredResults();
+      const total = list.length;
+      const avg = total > 0 ? Math.round(list.reduce((s, r) => s + Number(r.percent || 0), 0) / total) : 0;
+      const max = total > 0 ? Math.max(...list.map((r) => Number(r.percent || 0))) : 0;
+
+      document.getElementById('statTotalAttempts').textContent = total;
+      document.getElementById('statAvgPercentage').textContent = `${avg}%`;
+      document.getElementById('statMaxPercentage').textContent = `${max}%`;
+
+      const tbody = document.getElementById('adminResultsTbody');
+      tbody.innerHTML = '';
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد نتائج مطابقة.</td></tr>`;
+        return;
+      }
+
+      list.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-bold text-white">${escHtml(r.studentName)}</td>
+          <td class="py-3 px-3 font-mono text-sky-300" dir="ltr">${escHtml(r.phone)}</td>
+          <td class="py-3 px-3">${escHtml(r.gradeName)}</td>
+          <td class="py-3 px-3 text-xs">${escHtml(r.lesson)}</td>
+          <td class="py-3 px-3 font-extrabold text-emerald-300">${r.score} / ${r.total}</td>
+          <td class="py-3 px-3 font-bold">${r.percent}% (${escHtml(r.gradeLabel)})</td>
+          <td class="py-3 px-3 text-xs text-slate-400">${escHtml(r.date)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportResultsExcel() {
+      const list = getFilteredResults();
+      if (!list.length) {
+        showToast('لا توجد نتائج لتصديرها.', 'warning');
+        return;
+      }
+      if (typeof XLSX === 'undefined') return;
+
+      const rows = list.map((r, idx) => ({
+        'م': idx + 1,
+        'اسم الطالب': r.studentName,
+        'رقم الواتساب': r.phone,
+        'الصف الدراسي': r.gradeName,
+        'الدرس': r.lesson,
+        'الدرجة': r.score,
+        'الدرجة النهائية': r.total,
+        'النسبة المئوية (%)': r.percent,
+        'التقدير': r.gradeLabel,
+        'التاريخ': r.date
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'النتائج');
+      XLSX.writeFile(wb, `نتائج_منصة_الماستر_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('تم تصدير ملف النتائج Excel بنجاح.', 'success');
+    }
+
+    function exportResultsJson() {
+      const list = getFilteredResults();
+      downloadJsonBlob(list, `نتائج_منصة_الماستر_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('تم تصدير النتائج بصيغة JSON.', 'success');
+    }
+
+    function clearResultsHistory() {
+      localStorage.setItem(RESULTS_KEY, JSON.stringify([]));
+      renderAdminResultsTable();
+      showToast('تم مسح سجل النتائج.', 'info');
+    }
+
+    function showToast(msg, type = 'info') {
+      const host = document.getElementById('toastHost');
+      const colors = {
+        success: 'bg-emerald-500 text-slate-950',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-400 text-slate-950',
+        info: 'bg-slate-800 text-white border border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-xl transition-opacity duration-200 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escAttr(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initIsolatedGradeBanks();
+      updatePendingDeltaBadge();
+      showMainScreen('login');
+      setAdminButtonVisibility(false);
+
+      const gsUrl = getGoogleSheetsUrl();
+      if (gsUrl) {
+        setCloudStatusUI('syncing', 'جاري السحب...');
+        syncFromGoogleSheets(false);
+      } else {
+        setCloudStatusUI('local', 'وضع محلي');
+      }
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('admin') === ADMIN_PASSWORD) {
+          appState.adminLinkUnlocked = true;
+          setAdminButtonVisibility(true);
+          enterAdminMode();
+        }
+      } catch {}
+
+      setTimeout(() => {
+        const p = document.getElementById('stWhatsappInput')?.value;
+        const pw = document.getElementById('stPasswordInput')?.value;
+        if (p || pw) verifyStudentLive();
+      }, 250);
+    });
+  </script>
+<script>
+    (function() {
+      function checkAdminParamNow() {
+        try {
+          var q = new URLSearchParams(window.location.search || '');
+          var h = String(window.location.hash || '').replace(/^#/, '');
+          var hp = new URLSearchParams(h.startsWith('?') ? h.slice(1) : h);
+          var adminVal = q.get('admin') || hp.get('admin') || (h === 'admin' || h === 'admin=amr2026' ? 'amr2026' : '');
+          if (adminVal === 'amr2026' && typeof window.enterAdminMode === 'function') {
+            window.enterAdminMode();
+          }
+        } catch (e) {}
+      }
+      window.addEventListener('hashchange', checkAdminParamNow);
+      window.addEventListener('popstate', checkAdminParamNow);
+      window.openAdminDirect = function(pass) {
+        if (pass === 'amr2026' && typeof window.enterAdminMode === 'function') {
+          window.enterAdminMode();
+          return true;
+        }
+        return false;
+      };
+      setTimeout(checkAdminParamNow, 100);
+    })();
+  </script>
+</body>
+</body>
+</html>
