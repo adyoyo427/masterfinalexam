@@ -1,4 +1,251 @@
-لسحابي للمزامنة بين جميع الأجهزة -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الماستر للتكنولوجيا والذكاء الاصطناعى | اختبارات تفاعلية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+    body {
+      background: radial-gradient(circle at top right, #172554 0%, #090d16 55%, #05070d 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .glass-input {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    .drag-item { transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+    .drag-item.dragging { opacity: 0.65; transform: scale(1.02); border-color: #38bdf8; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-msg { animation: popIn 0.22s ease forwards; }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <div id="toastHost" class="fixed top-5 left-5 z-[60] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- الشريط العلوي -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-xl font-black text-white">
+          AI
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-black tracking-tight text-white">منصة الماستر للتكنولوجيا والذكاء الاصطناعى</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">منظومة الاختبارات التفاعلية الذكية • جميع المراحل الدراسية</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="cloudSyncPill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300">
+          <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="cloudSyncText">وضع محلي</span>
+        </span>
+
+        <div id="headerStudentBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-bold text-sky-200">
+          <span id="headerStudentBadgeText"></span>
+          <button type="button" onclick="logoutStudent()" class="text-rose-300 hover:text-rose-200 font-extrabold cursor-pointer" title="تسجيل خروج">✕</button>
+        </div>
+
+        <button id="toggleAdminBtn" type="button" onclick="handleHeaderAdminBtn()"
+          class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700/80 transition cursor-pointer">
+          <span id="toggleAdminIcon">🔐</span>
+          <span id="toggleAdminLabel">إدارة المنصة / دخول المشرف</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- شاشة 1: دخول الطالب واختيار المرحلة والدرس -->
+  <main id="studentLoginView" class="max-w-xl mx-auto px-4 py-8 sm:py-12">
+    <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold bg-sky-500/15 text-sky-300 border border-sky-400/25">
+          بوابة دخول الطلاب
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">ابدأ اختبارك الآن</h2>
+        <p class="text-xs sm:text-sm text-slate-400">أدخل رقم الواتساب وكلمة المرور للتحقق واختيار المرحلة والدرس</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">رقم الواتساب</label>
+          <input id="stWhatsappInput" type="tel" dir="ltr" placeholder="01xxxxxxxxx"
+            oninput="verifyStudentLive()"
+            onkeydown="if(event.key==='Enter') handleStudentPrimaryAction()"
+            class="glass-input w-full rounded-2xl px-4 py-3 text-sm sm:text-base font-bold text-left tracking-wider" />
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">كلمة المرور</label>
+          <input id="stPasswordInput" type="password" placeholder="أدخل كلمة المرور"
+            oninput="verifyStudentLive()"
+            onkeydown="if(event.key==='Enter') handleStudentPrimaryAction()"
+            class="glass-input w-full rounded-2xl px-4 py-3 text-sm sm:text-base font-bold" />
+        </div>
+
+        <div id="stVerifyBanner" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border"></div>
+
+        <div id="stSelectionPanel" class="hidden space-y-4 pt-2 border-t border-slate-800/90">
+          <div>
+            <label class="block text-xs sm:text-sm font-bold text-sky-300 mb-1.5">اختر الصف الدراسي</label>
+            <select id="stGradeSelect" onchange="onStudentGradeSelectChange()"
+              class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs sm:text-sm font-bold text-sky-300 mb-1.5">اختر الدرس / الوحدة</label>
+            <select id="stLessonSelect" onchange="onStudentLessonSelectChange()"
+              class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-bold"></select>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-400 bg-slate-900/70 rounded-2xl px-4 py-2.5 border border-slate-800">
+            <span>عدد أسئلة الدرس: <strong id="stLessonCountBadge" class="text-sky-300">0</strong></span>
+            <span>المدة المحددة: <strong id="stLessonDurationBadge" class="text-emerald-300">مفتوح</strong></span>
+          </div>
+        </div>
+
+        <button id="stPrimaryBtn" type="button" onclick="handleStudentPrimaryAction()"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-sky-400 via-blue-500 to-indigo-600 hover:from-sky-300 hover:to-indigo-500 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-sky-500/25 transition cursor-pointer">
+          تحقق وفتح الاختبار
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- شاشة 2: صفحة الامتحان التفاعلي -->
+  <section id="studentExamView" class="hidden max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <div class="glass-panel rounded-3xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="examGradeChip" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/30"></span>
+          <span id="examLessonChip" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30"></span>
+        </div>
+        <h2 class="text-base sm:text-xl font-black text-white">
+          الطالب: <span id="examStudentName" class="text-sky-300"></span>
+          <span class="text-xs font-semibold text-slate-400 mr-2" id="examStudentPhone"></span>
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="examTimerBadge" class="hidden items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-amber-300 font-black text-sm">
+          <span>⏱</span>
+          <span id="examTimerText">00:00</span>
+        </div>
+        <button type="button" onclick="switchLessonOrExit()"
+          class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 border border-slate-700 cursor-pointer">
+          تغيير الدرس
+        </button>
+      </div>
+    </div>
+
+    <div id="examQuestionsContainer" class="space-y-4"></div>
+
+    <div class="glass-panel rounded-3xl p-5 flex items-center justify-between gap-4">
+      <p class="text-xs sm:text-sm text-slate-400">راجع إجاباتك جيداً قبل تسليم الاختبار.</p>
+      <button type="button" onclick="finishAndGradeExam(false)"
+        class="px-7 py-3.5 rounded-2xl bg-gradient-to-l from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+        تسليم الاختبار وعرض النتيجة ✓
+      </button>
+    </div>
+  </section>
+
+  <!-- شاشة 3: نتيجة الاختبار والمراجعة التفصيلية -->
+  <section id="studentResultView" class="hidden max-w-4xl mx-auto px-4 py-6 sm:py-10 space-y-6">
+    <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-5">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-emerald-500/20 border border-emerald-400/30 text-3xl">
+        🏆
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-2xl sm:text-3xl font-black text-white">نتيجة الاختبار</h2>
+        <p id="resStudentName" class="text-sm sm:text-base font-bold text-sky-300"></p>
+        <p id="resMetaLine" class="text-xs text-slate-400"></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto pt-2">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <div class="text-xs text-slate-400 mb-1">الدرجة</div>
+          <div id="resScoreRatio" class="text-2xl font-black text-white">0 / 0</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <div class="text-xs text-slate-400 mb-1">النسبة المئوية</div>
+          <div id="resPercent" class="text-2xl font-black text-sky-300">0%</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <div class="text-xs text-slate-400 mb-1">التقدير</div>
+          <div id="resGradeText" class="text-2xl font-black text-emerald-300">—</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button type="button" onclick="launchExamForSelectedLesson()"
+          class="px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer">
+          إعادة محاولة الدرس
+        </button>
+        <button type="button" onclick="switchLessonOrExit()"
+          class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+          اختيار مرحلة أو درس آخر
+        </button>
+        <button type="button" onclick="logoutStudent()"
+          class="px-5 py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-xs sm:text-sm border border-rose-500/30 transition cursor-pointer">
+          تسجيل خروج
+        </button>
+      </div>
+    </div>
+
+    <div id="resDetailedReview" class="space-y-3"></div>
+  </section>
+
+  <!-- شاشة 4: لوحة المشرف -->
+  <section id="adminPortalView" class="hidden max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1.5">
+          وضع المشرف — عزل تام لكل مرحلة دراسية + مزامنة Google Sheets
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-white">لوحة التحكم وإدارة المنصة</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="copyPortalLink('student')"
+          class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700 cursor-pointer">
+          نسخ رابط الطلاب
+        </button>
+        <button type="button" onclick="copyPortalLink('admin')"
+          class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 border border-slate-700 cursor-pointer">
+          نسخ رابط المشرف الخاص
+        </button>
+        <button type="button" onclick="exitAdminMode()"
+          class="px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-400 text-xs font-black text-slate-950 cursor-pointer">
+          العودة لبوابة الطالب
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط ربط Google Sheets السحابي للمزامنة بين جميع الأجهزة -->
     <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border border-sky-500/25">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
