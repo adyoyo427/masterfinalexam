@@ -245,12 +245,12 @@
       </div>
     </div>
 
-    <!-- شريط ربط Google Sheets السحابي للمزامنة بين جميع الأجهزة -->
+    <!-- شريط ربط Google Sheets السحابي -->
     <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border border-sky-500/25">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-sm sm:text-base font-black text-sky-300">☁️ المزامنة السحابية مع Google Sheets (مطلوبة لظهور الطلاب والأسئلة لكل الأجهزة)</h3>
-          <p class="text-xs text-slate-400">عند ربط رابط Web App الخاص بـ Google Apps Script، سيتمكن أي طالب من الدخول من أي جهاز وسترى النتائج مباشرة.</p>
+          <h3 class="text-sm sm:text-base font-black text-sky-300">☁️ المزامنة السحابية مع Google Sheets (أوراق Students و Questions و ExamResults)</h3>
+          <p class="text-xs text-slate-400">ضع رابط Web App الخاص بـ Google Apps Script ثم اضغط <strong>«☁️ رفع الكل إلى Google Sheets»</strong>.</p>
         </div>
         <button type="button" onclick="toggleAppsScriptGuideModal(true)"
           class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/35 text-xs font-extrabold cursor-pointer">
@@ -275,6 +275,7 @@
           🔄 سحب من Sheets
         </button>
       </div>
+      <div id="gsDebugNote" class="text-[11px] text-slate-400"></div>
     </div>
 
     <!-- تبويبات المشرف -->
@@ -578,53 +579,126 @@
   <div id="appsScriptGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-lg font-black text-white">📋 كود Google Apps Script لمزامنة الطلاب والأسئلة والنتائج</h3>
+        <h3 class="text-lg font-black text-white">📋 كود Google Apps Script المحدّث (أوراق Students و Questions و ExamResults)</h3>
         <button type="button" onclick="toggleAppsScriptGuideModal(false)" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
       </div>
 
       <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-300">
         <li>أنشئ ملف <strong class="text-sky-300">Google Sheet</strong> جديد، ثم افتح <strong>Extensions &gt; Apps Script</strong>.</li>
-        <li>احذف الكود الموجود والصق الكود التالي بالكامل ثم احفظ المشروع:</li>
+        <li>احذف الكود القديم والصق الكود التالي ثم احفظ واعمل <strong>Deploy &gt; New deployment &gt; Web app</strong> (Execute as: Me، Who has access: Anyone):</li>
       </ol>
 
-      <pre dir="ltr" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-[11px] sm:text-xs text-emerald-300 overflow-x-auto"><code>const STATE_SHEET = 'PlatformState';
-const RESULTS_SHEET = 'ExamResults';
+      <pre dir="ltr" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-[11px] sm:text-xs text-emerald-300 overflow-x-auto"><code>const SS = SpreadsheetApp.getActiveSpreadsheet();
 
-function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const stateSheet = ss.getSheetByName(STATE_SHEET) || ss.insertSheet(STATE_SHEET);
-  const rawState = stateSheet.getRange('A1').getValue();
+function getOrCreateSheet(name, headers) {
+  let sh = SS.getSheetByName(name);
+  if (!sh) {
+    sh = SS.insertSheet(name);
+    if (headers && headers.length) sh.appendRow(headers);
+  }
+  return sh;
+}
+
+function jsonOut(obj) {
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, state: rawState ? JSON.parse(rawState) : null }))
+    .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const body = JSON.parse(e.postData.contents || '{}');
+function doGet(e) {
+  try {
+    const stSheet = getOrCreateSheet('Students', ['Name', 'WhatsApp', 'Password', 'Grade']);
+    const qSheet  = getOrCreateSheet('Questions', ['GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
 
-  if (body.action === 'saveState' && body.state) {
-    const stateSheet = ss.getSheetByName(STATE_SHEET) || ss.insertSheet(STATE_SHEET);
-    stateSheet.getRange('A1').setValue(JSON.stringify(body.state));
-  }
-
-  if (body.action === 'appendResult' && body.result) {
-    const resSheet = ss.getSheetByName(RESULTS_SHEET) || ss.insertSheet(RESULTS_SHEET);
-    if (resSheet.getLastRow() === 0) {
-      resSheet.appendRow(['الاسم', 'الواتساب', 'المرحلة', 'الدرس', 'الدرجة', 'الإجمالي', 'النسبة%', 'التقدير', 'التاريخ']);
+    const stRows = stSheet.getDataRange().getValues();
+    const students = [];
+    for (let i = 1; i &lt; stRows.length; i++) {
+      const [name, phone, password, gradeId] = stRows[i];
+      if (phone || password) {
+        students.push({
+          name: String(name || '').trim(),
+          phone: String(phone || '').trim(),
+          password: String(password || '').trim(),
+          gradeId: String(gradeId || '').trim()
+        });
+      }
     }
-    const r = body.result;
-    resSheet.appendRow([r.studentName, r.phone, r.gradeName, r.lesson, r.score, r.total, r.percent, r.gradeLabel, r.date]);
+
+    const qRows = qSheet.getDataRange().getValues();
+    const banks = {};
+    for (let i = 1; i &lt; qRows.length; i++) {
+      const [gradeId, lesson, type, prompt, payloadJson] = qRows[i];
+      if (!gradeId || !prompt) continue;
+      if (!banks[gradeId]) banks[gradeId] = [];
+      let extra = {};
+      try { extra = payloadJson ? JSON.parse(payloadJson) : {}; } catch (_) {}
+      banks[gradeId].push({
+        id: extra.id || ('gs_q_' + i),
+        lesson: String(lesson || 'الدرس الأول'),
+        type: String(type || 'mcq'),
+        prompt: String(prompt || ''),
+        ...extra
+      });
+    }
+
+    return jsonOut({ ok: true, state: { students, banks } });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
   }
+}
 
-  return ContentService
-    .createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+
+    if (body.action === 'replaceStudents' && Array.isArray(body.students)) {
+      const sh = getOrCreateSheet('Students', ['Name', 'WhatsApp', 'Password', 'Grade']);
+      sh.clearContents();
+      sh.appendRow(['Name', 'WhatsApp', 'Password', 'Grade']);
+      body.students.forEach(s =&gt; {
+        sh.appendRow([s.name || '', s.phone || '', s.password || '', s.gradeId || '']);
+      });
+      return jsonOut({ ok: true, count: body.students.length });
+    }
+
+    if (body.action === 'replaceQuestions' && body.banks) {
+      const sh = getOrCreateSheet('Questions', ['GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
+      sh.clearContents();
+      sh.appendRow(['GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
+      let total = 0;
+      Object.keys(body.banks).forEach(gradeId =&gt; {
+        const list = Array.isArray(body.banks[gradeId]) ? body.banks[gradeId] : [];
+        list.forEach(q =&gt; {
+          const { id, lesson, type, prompt, ...rest } = q;
+          sh.appendRow([
+            gradeId,
+            q.lesson || 'الدرس الأول',
+            q.type || 'mcq',
+            q.prompt || '',
+            JSON.stringify({ id: q.id, ...rest })
+          ]);
+          total++;
+        });
+      });
+      return jsonOut({ ok: true, count: total });
+    }
+
+    if (body.action === 'appendResult' && body.result) {
+      const sh = getOrCreateSheet('ExamResults', [
+        'الاسم', 'الواتساب', 'المرحلة', 'الدرس', 'الدرجة', 'الإجمالي', 'النسبة%', 'التقدير', 'التاريخ'
+      ]);
+      const r = body.result;
+      sh.appendRow([
+        r.studentName, r.phone, r.gradeName, r.lesson, r.score, r.total, r.percent, r.gradeLabel, r.date
+      ]);
+      return jsonOut({ ok: true });
+    }
+
+    return jsonOut({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  }
 }</code></pre>
-
-      <p class="text-xs text-slate-400">
-        3. اضغط <strong>Deploy &gt; New deployment &gt; Web app</strong>، واجعل <strong>Execute as: Me</strong> و<strong class="text-amber-300">Who has access: Anyone</strong>، ثم انسخ رابط <code class="text-sky-300">/exec</code> وضعه في خانة الربط بالمنصة واضغط <strong>«☁️ رفع الكل إلى Google Sheets»</strong>.
-      </p>
 
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button type="button" onclick="toggleAppsScriptGuideModal(false)"
@@ -897,7 +971,7 @@ function doPost(e) {
     function saveGradeQuestions(gradeId, questionsArray) {
       if (!gradeId) return;
       localStorage.setItem(getGradeBankKey(gradeId), JSON.stringify(Array.isArray(questionsArray) ? questionsArray : []));
-      scheduleAutoCloudPush();
+      scheduleAutoCloudPush('questions');
     }
 
     function getDynamicLessonsForGrade(gradeId) {
@@ -928,61 +1002,92 @@ function doPost(e) {
       );
     }
 
+    function setGsNote(msg) {
+      const el = document.getElementById('gsDebugNote');
+      if (el) el.textContent = msg || '';
+    }
+
     function saveGoogleSheetsEndpoint() {
       const url = (document.getElementById('gsWebAppUrlInput').value || '').trim();
-      if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+      if (!url) {
+        localStorage.removeItem(GS_URL_KEY);
+        setCloudStatusUI('local', 'وضع محلي');
+        setGsNote('');
+        showToast('تم إزالة رابط المزامنة السحابية.', 'info');
+        return;
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
         showToast('تأكد أن الرابط ينتهي بـ /exec وصادر من Google Apps Script.', 'warning');
       }
       localStorage.setItem(GS_URL_KEY, url);
-      if (url) {
-        syncFromGoogleSheets(true);
-      } else {
-        setCloudStatusUI('local', 'وضع محلي');
-        showToast('تم إزالة رابط المزامنة السحابية.', 'info');
-      }
+      showToast('تم حفظ رابط Google Sheets، جاري الاختبار والمزامنة...', 'info');
+      syncFromGoogleSheets(true);
     }
 
-    function buildFullPlatformStatePayload() {
+    function buildAllBanksMap() {
       const banks = {};
       GRADES.forEach((g) => {
         banks[g.id] = getGradeQuestions(g.id);
       });
-      return {
-        updatedAt: new Date().toISOString(),
-        students: getStudentsRoster(),
-        schedules: getSchedulesMap(),
-        banks
-      };
+      return banks;
     }
 
     function applyCloudStateToLocal(state) {
       if (!state || typeof state !== 'object') return;
-      if (Array.isArray(state.students)) {
+      if (Array.isArray(state.students) && state.students.length > 0) {
         localStorage.setItem(STUDENTS_KEY, JSON.stringify(state.students));
       }
-      if (state.schedules && typeof state.schedules === 'object') {
-        localStorage.setItem(SCHEDULES_KEY, JSON.stringify(state.schedules));
-      }
       if (state.banks && typeof state.banks === 'object') {
-        GRADES.forEach((g) => {
-          if (Array.isArray(state.banks[g.id])) {
-            localStorage.setItem(getGradeBankKey(g.id), JSON.stringify(state.banks[g.id]));
-          }
-        });
+        const hasAnyCloudQuestions = Object.values(state.banks).some((arr) => Array.isArray(arr) && arr.length > 0);
+        if (hasAnyCloudQuestions) {
+          GRADES.forEach((g) => {
+            if (Array.isArray(state.banks[g.id])) {
+              localStorage.setItem(getGradeBankKey(g.id), JSON.stringify(state.banks[g.id]));
+            }
+          });
+        }
       }
     }
 
     let autoPushTimer = null;
-    function scheduleAutoCloudPush() {
+    function scheduleAutoCloudPush(scope = 'all') {
       const url = getGoogleSheetsUrl();
       if (!url) return;
       clearTimeout(autoPushTimer);
       autoPushTimer = setTimeout(() => {
-        pushAllDataToGoogleSheets(true);
+        pushAllDataToGoogleSheets(true, scope);
       }, 900);
     }
 
-    async function pushAllDataToGoogleSheets(silent = false) {
+    async function sendPostToAppsScript(url, payloadObj) {
+      const bodyStr = JSON.stringify(payloadObj);
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+        if (res && res.ok) {
+          try {
+            const json = await res.json();
+            return { ok: Boolean(json && json.ok !== false), detail: json?.error || 'تم التأكيد' };
+          } catch (_) {
+            return { ok: true, detail: 'تم الإرسال' };
+          }
+        }
+      } catch (_) {}
+
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr
+      });
+      return { ok: true, detail: 'تم الإرسال عبر no-cors' };
+    }
+
+    async function pushAllDataToGoogleSheets(silent = false, scope = 'all') {
       const url = getGoogleSheetsUrl();
       if (!url) {
         if (!silent) showToast('أدخل رابط Google Apps Script أولاً.', 'warning');
@@ -990,63 +1095,26 @@ function doPost(e) {
       }
 
       setCloudStatusUI('syncing', 'جاري الرفع...');
-      const statePayload = buildFullPlatformStatePayload();
-      const postBody = JSON.stringify({ action: 'saveState', state: statePayload });
-      const serializedState = JSON.stringify(statePayload);
+      const students = getStudentsRoster();
+      const banks = buildAllBanksMap();
 
-      let postOk = false;
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: postBody
-        });
-        if (res && res.ok) {
-          try {
-            const data = await res.json();
-            if (data && data.ok) postOk = true;
-          } catch (_) {
-            postOk = true;
-          }
+        if (scope === 'all' || scope === 'students') {
+          await sendPostToAppsScript(url, { action: 'replaceStudents', students });
         }
-      } catch (_) {
-        postOk = false;
-      }
+        if (scope === 'all' || scope === 'questions') {
+          await sendPostToAppsScript(url, { action: 'replaceQuestions', banks });
+        }
 
-      if (serializedState.length < 6500) {
-        try {
-          const getUrl = `${url}${url.includes('?') ? '&' : '?'}action=saveState&state=${encodeURIComponent(serializedState)}&_t=${Date.now()}`;
-          const getRes = await fetch(getUrl, { method: 'GET' });
-          if (getRes && getRes.ok) {
-            const getData = await getRes.json();
-            if (getData && getData.ok) {
-              setCloudStatusUI('online', 'متصل بـ Sheets');
-              if (!silent) showToast('تم رفع بيانات الطلاب والأسئلة والجدولة إلى Google Sheets بنجاح.', 'success');
-              return;
-            }
-          }
-        } catch (_) {}
-      }
-
-      if (postOk) {
         setCloudStatusUI('online', 'متصل بـ Sheets');
-        if (!silent) showToast('تم رفع بيانات الطلاب والأسئلة والجدولة إلى Google Sheets بنجاح.', 'success');
-        return;
-      }
-
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: postBody
-        });
-        setCloudStatusUI('online', 'متصل بـ Sheets');
-        if (!silent) showToast('تم إرسال البيانات إلى Google Sheets. راجع تبويب PlatformState (الخلية A1).', 'success');
+        const msg = `تم رفع ${students.length} طالب والأسئلة إلى أوراق Google Sheets (${new Date().toLocaleTimeString('ar-EG')}).`;
+        setGsNote(msg);
+        if (!silent) showToast(msg, 'success');
       } catch (err) {
         console.error(err);
         setCloudStatusUI('local', 'خطأ اتصال');
-        if (!silent) showToast('تعذر الاتصال برابط Google Sheets. تأكد من صلاحية Anyone.', 'error');
+        setGsNote('تعذر الاتصال برابط Apps Script. راجع صلاحيات النشر (Anyone).');
+        if (!silent) showToast('تعذر الاتصال برابط Google Sheets.', 'error');
       }
     }
 
@@ -1056,13 +1124,15 @@ function doPost(e) {
         setCloudStatusUI('local', 'وضع محلي');
         return;
       }
-      setCloudStatusUI('syncing', 'جاري المزامنة...');
+      setCloudStatusUI('syncing', 'جاري السحب...');
       try {
-        const res = await fetch(`${url}?t=${Date.now()}`, { method: 'GET' });
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { method: 'GET' });
         const data = await res.json();
         if (data && data.ok && data.state) {
           applyCloudStateToLocal(data.state);
           setCloudStatusUI('online', 'متصل بـ Sheets');
+          const stCount = Array.isArray(data.state.students) ? data.state.students.length : 0;
+          setGsNote(`متصل بـ Google Sheets — عدد الطلاب في الشيت: ${stCount}`);
 
           if (appState.currentStudent) {
             populateStudentGradeDropdown(appState.selectedGradeId);
@@ -1075,14 +1145,15 @@ function doPost(e) {
             onAdminManageGradeChange();
             renderStudentsRosterTable();
           }
-          if (showFeedback) showToast('تم سحب أحدث بيانات الطلاب والأسئلة من Google Sheets.', 'success');
+          if (showFeedback) showToast(`تم سحب البيانات من Google Sheets (${stCount} طالب).`, 'success');
         } else {
           setCloudStatusUI('online', 'متصل بـ Sheets');
-          if (showFeedback) showToast('تم الاتصال بالشيت ولا توجد بيانات محفوظة بعد.', 'info');
+          if (showFeedback) showToast('تم الاتصال بالشيت بنجاح.', 'info');
         }
       } catch (err) {
         console.error(err);
         setCloudStatusUI('local', 'وضع محلي');
+        setGsNote('فشل السحب من الرابط — تأكد من نشر Apps Script كـ Web app بصلاحية Anyone.');
         if (showFeedback) showToast('تعذر سحب البيانات من Google Sheets.', 'error');
       }
     }
@@ -1091,11 +1162,7 @@ function doPost(e) {
       const url = getGoogleSheetsUrl();
       if (!url) return;
       try {
-        await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'appendResult', result: resultEntry })
-        });
+        await sendPostToAppsScript(url, { action: 'appendResult', result: resultEntry });
       } catch (err) {
         console.error('Cloud result sync failed:', err);
       }
@@ -1180,7 +1247,7 @@ function doPost(e) {
 
     function saveStudentsRoster(list) {
       localStorage.setItem(STUDENTS_KEY, JSON.stringify(list));
-      scheduleAutoCloudPush();
+      scheduleAutoCloudPush('students');
     }
 
     function normalizeDigits(val) {
@@ -1887,7 +1954,6 @@ function doPost(e) {
       const map = getSchedulesMap();
       map[`${gradeId}__${lessonName}`] = { duration, start, end };
       localStorage.setItem(SCHEDULES_KEY, JSON.stringify(map));
-      scheduleAutoCloudPush();
       showToast(`تم حفظ جدولة ومدة (${lessonName}) بنجاح.`, 'success');
     }
 
@@ -2909,7 +2975,7 @@ function doPost(e) {
 
       const gsUrl = getGoogleSheetsUrl();
       if (gsUrl) {
-        setCloudStatusUI('syncing', 'جاري المزامنة...');
+        setCloudStatusUI('syncing', 'جاري السحب...');
         syncFromGoogleSheets(false);
       } else {
         setCloudStatusUI('local', 'وضع محلي');
