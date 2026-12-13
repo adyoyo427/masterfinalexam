@@ -1127,45 +1127,70 @@ function doPost(e) {
       }, 900);
     }
 
-    async function pushAllDataToGoogleSheets(silent = false) {
-      const url = getGoogleSheetsUrl();
-      if (!url) {
-        if (!silent) showToast('أدخل رابط Google Apps Script أولاً.', 'warning');
-        return;
-      }
+   async function pushAllDataToGoogleSheets(silent = false) {
+  const urlInput = document.getElementById('gsWebAppUrlInput');
+  const typedUrl = urlInput ? urlInput.value.trim() : '';
+  if (typedUrl && typeof GS_URL_KEY !== 'undefined') {
+    localStorage.setItem(GS_URL_KEY, typedUrl);
+  }
 
-      setCloudStatusUI('syncing', 'جاري الرفع...');
-      const statePayload = buildFullPlatformStatePayload();
-      const postBody = JSON.stringify({ action: 'saveState', state: statePayload });
-
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: postBody
-        });
-        if (res && res.ok) {
-          setCloudStatusUI('online', 'متصل بـ Sheets');
-          if (!silent) showToast('تم رفع بيانات الطلاب والأسئلة والجدولة إلى Google Sheets بنجاح.', 'success');
-          return;
-        }
-      } catch (_) {}
-
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: postBody
-        });
-        setCloudStatusUI('online', 'متصل بـ Sheets');
-        if (!silent) showToast('تم إرسال البيانات إلى Google Sheets.', 'success');
-      } catch (err) {
-        console.error(err);
-        setCloudStatusUI('local', 'خطأ اتصال');
-        if (!silent) showToast('تعذر الاتصال برابط Google Sheets. تأكد من صلاحية Anyone.', 'error');
-      }
+  const url = typeof getGoogleSheetsUrl === 'function' ? getGoogleSheetsUrl() : typedUrl;
+  if (!url) {
+    if (!silent && typeof showToast === 'function') {
+      showToast('أدخل رابط Google Apps Script أولاً.', 'warning');
     }
+    return;
+  }
+
+  if (typeof setCloudStatusUI === 'function') {
+    setCloudStatusUI('syncing', 'جاري الرفع...');
+  }
+
+  const statePayload = typeof buildFullPlatformStatePayload === 'function'
+    ? buildFullPlatformStatePayload()
+    : {
+        updatedAt: new Date().toISOString(),
+        students: typeof getStudentsRoster === 'function' ? getStudentsRoster() : [],
+        schedules: typeof getSchedulesMap === 'function' ? getSchedulesMap() : {},
+        banks: {}
+      };
+
+  const studentsCount = Array.isArray(statePayload.students) ? statePayload.students.length : 0;
+  const gradesList = Array.isArray(typeof GRADES !== 'undefined' ? GRADES : null) ? GRADES : [];
+  const questionsCount = gradesList.reduce((sum, g) => {
+    const qs = statePayload.banks && Array.isArray(statePayload.banks[g.id])
+      ? statePayload.banks[g.id]
+      : (typeof getGradeQuestions === 'function' ? getGradeQuestions(g.id) : []);
+    return sum + qs.length;
+  }, 0);
+
+  const summaryText = `تم رفع ${studentsCount} طالب و${questionsCount} سؤال إلى Google Sheets.`;
+  const postBody = JSON.stringify({ action: 'saveState', state: statePayload });
+
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: postBody
+    });
+
+    if (typeof setCloudStatusUI === 'function') {
+      setCloudStatusUI('online', 'متصل بـ Sheets');
+    }
+    if (!silent && typeof showToast === 'function') {
+      showToast(summaryText, 'success');
+    }
+  } catch (err) {
+    console.error('Google Sheets push error:', err);
+    if (typeof setCloudStatusUI === 'function') {
+      setCloudStatusUI('local', 'خطأ اتصال');
+    }
+    if (!silent && typeof showToast === 'function') {
+      showToast('تعذر إرسال البيانات إلى Google Sheets. راجع الرابط وصلاحية Anyone.', 'error');
+    }
+  }
+}
 
     async function syncFromGoogleSheets(showFeedback = false) {
       const url = getGoogleSheetsUrl();
