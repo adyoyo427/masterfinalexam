@@ -1049,6 +1049,46 @@ function doPost(e) {
         if (!silent) showToast('تعذر الاتصال برابط Google Sheets. تأكد من صلاحية Anyone.', 'error');
       }
     }
+      } catch (_) {
+        postOk = false;
+      }
+
+      if (serializedState.length < 6500) {
+        try {
+          const getUrl = `${url}${url.includes('?') ? '&' : '?'}action=saveState&state=${encodeURIComponent(serializedState)}&_t=${Date.now()}`;
+          const getRes = await fetch(getUrl, { method: 'GET' });
+          if (getRes && getRes.ok) {
+            const getData = await getRes.json();
+            if (getData && getData.ok) {
+              setCloudStatusUI('online', 'متصل بـ Sheets');
+              if (!silent) showToast('تم رفع بيانات الطلاب والأسئلة والجدولة إلى Google Sheets بنجاح.', 'success');
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (postOk) {
+        setCloudStatusUI('online', 'متصل بـ Sheets');
+        if (!silent) showToast('تم رفع بيانات الطلاب والأسئلة والجدولة إلى Google Sheets بنجاح.', 'success');
+        return;
+      }
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: postBody
+        });
+        setCloudStatusUI('online', 'متصل بـ Sheets');
+        if (!silent) showToast('تم إرسال البيانات إلى Google Sheets. راجع تبويب PlatformState (الخلية A1).', 'success');
+      } catch (err) {
+        console.error(err);
+        setCloudStatusUI('local', 'خطأ اتصال');
+        if (!silent) showToast('تعذر الاتصال برابط Google Sheets. تأكد من صلاحية Anyone.', 'error');
+      }
+    }
 
     async function syncFromGoogleSheets(showFeedback = false) {
       const url = getGoogleSheetsUrl();
