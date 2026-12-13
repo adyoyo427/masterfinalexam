@@ -79,7 +79,7 @@
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
 
-  <!-- حاوية الإشعارات العائمة (بديل آمن تماماً عن alert/confirm) -->
+  <!-- حاوية الإشعارات العائمة -->
   <div id="toastHost" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-6 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
 
   <!-- الشريط العلوي -->
@@ -139,6 +139,7 @@
           </label>
           <input id="stWhatsappInput" type="tel" dir="ltr" placeholder="01000000000"
             oninput="verifyStudentLive()"
+            onchange="verifyStudentLive()"
             onkeydown="if(event.key==='Enter') handleStudentPrimaryAction()"
             class="glass-input w-full rounded-2xl px-4 py-3 text-sm sm:text-base font-bold text-left tracking-wider" />
         </div>
@@ -149,6 +150,7 @@
           </label>
           <input id="stPasswordInput" type="password" placeholder="أدخل كلمة المرور..."
             oninput="verifyStudentLive()"
+            onchange="verifyStudentLive()"
             onkeydown="if(event.key==='Enter') handleStudentPrimaryAction()"
             class="glass-input w-full rounded-2xl px-4 py-3 text-sm sm:text-base" />
         </div>
@@ -801,7 +803,6 @@
     const RESULTS_KEY = 'master_ict_results_v1';
     const SCHEDULES_KEY = 'master_ict_schedules_v1';
 
-    // المراحل الدراسية الثمانية بمفاتيح معزولة تماماً: master_ict_qbank_${gradeId}
     const GRADES = [
       { id: 'g4', name: 'الصف الرابع الابتدائي' },
       { id: 'g5', name: 'الصف الخامس الابتدائي' },
@@ -813,7 +814,6 @@
       { id: 'sec2', name: 'الصف الثاني الثانوي' }
     ];
 
-    // بيانات مبدئية منفصلة لكل مرحلة (تُكتب مرة واحدة فقط عند أول تشغيل في مفتاح المرحلة الخاص بها)
     const SEED_DATA_BY_GRADE = {
       g4: [
         {
@@ -924,9 +924,6 @@
       });
     }
 
-    /**
-     * قراءة مصفوفة الأسئلة الخاصة بمرحلة دراسية واحدة فقط
-     */
     function getGradeQuestions(gradeId) {
       if (!gradeId) return [];
       const key = getGradeBankKey(gradeId);
@@ -939,18 +936,12 @@
       }
     }
 
-    /**
-     * حفظ مصفوفة الأسئلة في مفتاح المرحلة المحددة فقط دون لمس أي مرحلة أخرى
-     */
     function saveGradeQuestions(gradeId, questionsArray) {
       if (!gradeId) return;
       const key = getGradeBankKey(gradeId);
       localStorage.setItem(key, JSON.stringify(Array.isArray(questionsArray) ? questionsArray : []));
     }
 
-    /**
-     * استخراج قائمة الدروس/الوحدات ديناميكياً من مخزن المرحلة المحددة فقط
-     */
     function getDynamicLessonsForGrade(gradeId) {
       const qs = getGradeQuestions(gradeId);
       const countsMap = new Map();
@@ -973,7 +964,7 @@
     const appState = {
       isAdmin: false,
       adminLinkUnlocked: false,
-      currentStudent: null, // { name, phone, gradeId }
+      currentStudent: null,
       selectedGradeId: 'g5',
       selectedLessonName: '',
       activeExamQuestions: [],
@@ -981,7 +972,7 @@
       timerId: null,
       secondsRemaining: 0,
       checkedQuestionIds: new Set(),
-      editingQuestionContext: null // { sourceGradeId, questionId }
+      editingQuestionContext: null
     };
 
     function setAdminButtonVisibility(visible) {
@@ -1050,28 +1041,40 @@
       localStorage.setItem(STUDENTS_KEY, JSON.stringify(list));
     }
 
-    function normalizePhone(val) {
+    function normalizeDigits(val) {
       if (val === null || val === undefined) return '';
       const arDigits = '٠١٢٣٤٥٦٧٨٩';
+      const faDigits = '۰۱۲۳۴۵۶۷۸۹';
       let s = String(val).trim();
       for (let i = 0; i < 10; i++) {
         s = s.replace(new RegExp(arDigits[i], 'g'), String(i));
+        s = s.replace(new RegExp(faDigits[i], 'g'), String(i));
       }
+      return s;
+    }
+
+    function normalizePhone(val) {
+      let s = normalizeDigits(val);
+      if (!s) return '';
       s = s.replace(/[^\d+]/g, '');
       if (s.startsWith('+20')) s = '0' + s.slice(3);
       else if (s.startsWith('0020')) s = '0' + s.slice(4);
       else if (s.startsWith('20') && s.length === 12) s = '0' + s.slice(2);
+      else if (/^[15]\d{9}$/.test(s)) s = '0' + s;
       return s;
+    }
+
+    function normalizePassword(val) {
+      return normalizeDigits(val).trim();
     }
 
     function authenticateStudent(phoneInput, passInput) {
       const phone = normalizePhone(phoneInput);
-      const pass = String(passInput || '').trim();
+      const pass = normalizePassword(passInput);
       if (!phone || !pass) return null;
 
       const roster = getStudentsRoster();
       if (roster.length === 0) {
-        // حساب تجريبي افتراضي فقط في حال لم يرفع المشرف شيت طلاب بعد
         if (phone === '01000000000' && pass === '1234') {
           return { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' };
         }
@@ -1079,12 +1082,12 @@
       }
 
       const found = roster.find(
-        (st) => normalizePhone(st.phone) === phone && String(st.password || '').trim() === pass
+        (st) => normalizePhone(st.phone) === phone && normalizePassword(st.password) === pass
       );
       if (!found) return null;
 
       return {
-        name: found.name || `طالب (${phone})`,
+        name: String(found.name || '').trim() || `طالب (${phone})`,
         phone,
         gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
       };
@@ -1131,7 +1134,7 @@
         primaryBtn.textContent = 'تحقق وفتح الاختبار';
         updateHeaderStudentBadge();
 
-        if (normalizePhone(phoneVal).length >= 8 && passVal.trim().length > 0) {
+        if (normalizePhone(phoneVal).length >= 8 && normalizePassword(passVal).length > 0) {
           banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-rose-500/15 text-rose-300 border-rose-400/35';
           banner.textContent = 'بيانات الدخول غير مطابقة لقاعدة بيانات الطلاب.';
         } else {
@@ -1187,9 +1190,6 @@
       updateStudentLessonMeta();
     }
 
-    /**
-     * تعبئة قائمة الدروس للطالب من مخزن المرحلة المختارة فقط
-     */
     function populateStudentLessonsForGrade(gradeId) {
       const lSelect = document.getElementById('stLessonSelect');
       const lessons = getDynamicLessonsForGrade(gradeId);
@@ -1276,7 +1276,6 @@
         return;
       }
 
-      // التحقق من الجدولة الزمنية للدرس إن وُجدت
       const sched = getLessonSchedule(gradeId, lessonName);
       const now = Date.now();
       if (sched?.start) {
@@ -1294,7 +1293,6 @@
         }
       }
 
-      // جلب أسئلة الدرس المختار فقط من مخزن المرحلة المعزول
       const lessonQuestions = getGradeQuestions(gradeId)
         .filter((q) => (q.lesson || 'درس عام').trim() === lessonName)
         .map((q) => JSON.parse(JSON.stringify(q)));
@@ -1580,7 +1578,6 @@
       allResults.unshift(resultEntry);
       localStorage.setItem(RESULTS_KEY, JSON.stringify(allResults));
 
-      // عرض النتيجة
       document.getElementById('resStudentName').textContent = resultEntry.studentName;
       document.getElementById('resScoreRatio').textContent = `${score} / ${total}`;
       document.getElementById('resPercent').textContent = `${percent}%`;
@@ -1611,7 +1608,7 @@
     }
 
     // =========================================================================
-    // 6. بوابة المشرف المستقلة (استيراد متعدد الصيغ، تعديل، إدارة، طلاب، نتائج)
+    // 6. بوابة المشرف المستقلة
     // =========================================================================
     function handleHeaderAdminBtn() {
       if (!appState.adminLinkUnlocked && !appState.isAdmin) {
@@ -1770,9 +1767,6 @@
       return map[`${gradeId}__${lessonName}`] || null;
     }
 
-    // -------------------------------------------------------------------------
-    // محلل الأسئلة متعدد الصيغ (يدعم # عناوين الدروس، MCQ، TF، Matching ||، Order >>)
-    // -------------------------------------------------------------------------
     function fillImportFormatDemo() {
       document.getElementById('impPasteTextarea').value = [
         '# الدرس الأول: الأجهزة الملحقة بالحاسب الآلي',
@@ -1792,10 +1786,8 @@
         let line = rawLine.trim();
         if (!line) return;
 
-        // تجاهل خطوط الفواصل مثل # ========
         if (/^#+\s*=+\s*$/.test(line)) return;
 
-        // التقاط عنوان الدرس التلقائي من أسطر #
         if (line.startsWith('#')) {
           const cleanHeader = line.replace(/^#+\s*/, '').replace(/^=+|=$/g, '').trim();
           if (cleanHeader) {
@@ -1804,10 +1796,8 @@
           return;
         }
 
-        // إزالة ترقيم الأسئلة مثل 1- أو 1.
         line = line.replace(/^\d+\s*[-–.)]\s*/, '').trim();
 
-        // 1. صيغة التوصيل: السؤال || أ1=ب1 | أ2=ب2
         if (line.includes('||')) {
           const [promptPart, pairsPart] = line.split('||').map((s) => s.trim());
           const pairs = (pairsPart || '')
@@ -1833,7 +1823,6 @@
           return;
         }
 
-        // 2. صيغة السحب والترتيب: السؤال >> عنصر1 | عنصر2 | عنصر3
         if (line.includes('>>')) {
           const [promptPart, itemsPart] = line.split('>>').map((s) => s.trim());
           const items = (itemsPart || '')
@@ -1853,7 +1842,6 @@
           return;
         }
 
-        // 3. صيغة الاختيار من متعدد أو الصواب والخطأ باستخدام |
         if (line.includes('|')) {
           const parts = line.split('|').map((s) => s.trim()).filter(Boolean);
           if (parts.length < 2) return;
@@ -1861,7 +1849,6 @@
           const prompt = parts[0];
           const rest = parts.slice(1);
 
-          // صواب وخطأ: السؤال | صح أو السؤال | خطأ
           if (rest.length === 1 && /^(صح|خطأ|صواب|غلط)(\s*\*)?$/i.test(rest[0])) {
             const isTrue = /^(صح|صواب)/i.test(rest[0].replace('*', '').trim());
             parsed.push({
@@ -1874,7 +1861,6 @@
             return;
           }
 
-          // اختيار من متعدد: السؤال | خيار1 | خيار2 * | خيار3 | خيار4
           let correctIndex = rest.findIndex((opt) => opt.includes('*'));
           const cleanOptions = rest.map((opt) => opt.replace(/\*/g, '').trim()).filter(Boolean);
           if (cleanOptions.length >= 2) {
@@ -1894,9 +1880,6 @@
       return parsed;
     }
 
-    /**
-     * إضافة الأسئلة المستوردة حصراً إلى مخزن المرحلة المحددة فقط
-     */
     function appendQuestionsToIsolatedGrade(gradeId, incomingList) {
       if (!gradeId || !Array.isArray(incomingList) || !incomingList.length) return 0;
       const existing = getGradeQuestions(gradeId);
@@ -1998,9 +1981,6 @@
       showToast(`تم استيراد ${totalAdded} سؤالاً حصراً إلى (${gradeObj?.name || gradeId}).`, 'success');
     }
 
-    // -------------------------------------------------------------------------
-    // إدارة الأسئلة، تعديل سؤال فردي (✏️ تعديل)، وتغيير اسم الدرس للمحدد
-    // -------------------------------------------------------------------------
     function onAdminManageGradeChange() {
       const gradeId = document.getElementById('mngGradeSelect').value;
       appState.checkedQuestionIds.clear();
@@ -2271,7 +2251,6 @@
         updatedQ.items = items;
       }
 
-      // تحديث داخل المرحلة المصدر أو نقل السؤال للمرحلة الجديدة بشكل معزول تماماً
       if (ctx.sourceGradeId === targetGradeId) {
         const list = getGradeQuestions(targetGradeId);
         const idx = list.findIndex((item) => item.id === ctx.questionId);
@@ -2466,18 +2445,18 @@
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
 
         const parsed = [];
         rows.forEach((r) => {
           const keys = Object.keys(r);
           const nameKey = keys.find((k) => /name|اسم|طالب/i.test(k));
-          const phoneKey = keys.find((k) => /whatsapp|phone|mobile|واتس|رقم|موبايل/i.test(k));
-          const passKey = keys.find((k) => /pass|pwd|كلمة|باسورد/i.test(k));
+          const phoneKey = keys.find((k) => /whatsapp|phone|mobile|واتس|رقم|موبايل|هاتف|تليفون/i.test(k));
+          const passKey = keys.find((k) => /pass|pwd|كلمة|باسورد|مرور/i.test(k));
           const gradeKey = keys.find((k) => /grade|صف|مرحلة/i.test(k));
 
           const phone = normalizePhone(phoneKey ? r[phoneKey] : '');
-          const password = String(passKey ? r[passKey] : '').trim();
+          const password = normalizePassword(passKey ? r[passKey] : '');
           const name = String(nameKey ? r[nameKey] : '').trim() || `طالب (${phone})`;
           const rawGrade = String(gradeKey ? r[gradeKey] : '').trim();
 
@@ -2498,7 +2477,6 @@
           return;
         }
 
-        // دمج الشيت الجديد أسفل القائمة الحالية دون حذف القديم
         const merged = [...getStudentsRoster()];
         let appendedCount = 0;
         let updatedCount = 0;
@@ -2531,7 +2509,7 @@
     function addManualStudentRecord() {
       const name = document.getElementById('addStName').value.trim();
       const phone = normalizePhone(document.getElementById('addStPhone').value);
-      const password = document.getElementById('addStPass').value.trim();
+      const password = normalizePassword(document.getElementById('addStPass').value);
       const gradeId = document.getElementById('addStGrade').value;
 
       if (!phone || !password) {
@@ -2582,7 +2560,7 @@
       const origPhone = normalizePhone(document.getElementById('editStudentOriginalPhone').value);
       const name = document.getElementById('editStudentNameInput').value.trim();
       const newPhone = normalizePhone(document.getElementById('editStudentPhoneInput').value);
-      const password = document.getElementById('editStudentPassInput').value.trim();
+      const password = normalizePassword(document.getElementById('editStudentPassInput').value);
       const gradeId = document.getElementById('editStudentGradeSelect').value;
 
       if (!newPhone || !password) {
@@ -2844,6 +2822,13 @@
           enterAdminMode();
         }
       } catch {}
+
+      // دعم الإكمال التلقائي للمتصفح (Autofill) عند فتح الصفحة
+      setTimeout(() => {
+        const p = document.getElementById('stWhatsappInput')?.value;
+        const pw = document.getElementById('stPasswordInput')?.value;
+        if (p || pw) verifyStudentLive();
+      }, 250);
     });
   </script>
 </body>
