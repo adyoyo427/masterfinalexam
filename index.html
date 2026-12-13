@@ -94,7 +94,7 @@
             منصة الماستر للتكنولوجيا والذكاء الاصطناعى
           </h1>
           <p class="text-[11px] sm:text-xs text-slate-400 truncate">
-            إعداد: <span class="text-sky-300 font-bold">م / عمرو احمد </span> •اختبارات التربيه والتعليم 
+            إعداد: <span class="text-sky-300 font-bold">ENG / AMR AHMED</span> • نظام اختبارات معزول لكل مرحلة ودرس
           </p>
         </div>
       </div>
@@ -105,8 +105,9 @@
           <span id="headerStudentBadgeText"></span>
         </span>
 
+        <!-- زر المشرف مخفي افتراضياً عن الطلاب ويظهر فقط في جلسة المشرف -->
         <button id="toggleAdminBtn" type="button" onclick="handleHeaderAdminBtn()"
-          class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+          class="hidden px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 transition items-center gap-1.5 cursor-pointer">
           <span id="toggleAdminIcon">🔐</span>
           <span id="toggleAdminLabel">إدارة المنصة / دخول المشرف</span>
         </button>
@@ -195,7 +196,7 @@
       </div>
 
       <p class="text-center text-[11px] text-slate-500">
-        من فضلك ادخل رقم الواتس بدون صفر فى الاول: <span class="text-slate-300 font-bold"></span> / كلمة المرور: <span class="text-slate-300 font-bold"></span>
+        حساب تجريبي افتراضي (في حال عدم رفع شيت طلاب بعد): <span class="text-slate-300 font-bold">01000000000</span> / كلمة المرور: <span class="text-slate-300 font-bold">1234</span>
       </p>
     </div>
   </main>
@@ -312,6 +313,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="copyPortalLink('student')"
+          class="px-3.5 py-2.5 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 font-bold text-xs sm:text-sm transition cursor-pointer">
+          🔗 نسخ رابط الطلاب
+        </button>
+        <button type="button" onclick="copyPortalLink('admin')"
+          class="px-3.5 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/35 font-bold text-xs sm:text-sm transition cursor-pointer">
+          🔑 نسخ رابط المشرف الخاص
+        </button>
         <button type="button" onclick="exportResultsExcel()"
           class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer">
           📊 تصدير النتائج Excel
@@ -963,6 +972,7 @@
     // =========================================================================
     const appState = {
       isAdmin: false,
+      adminLinkUnlocked: false,
       currentStudent: null, // { name, phone, gradeId }
       selectedGradeId: 'g5',
       selectedLessonName: '',
@@ -973,6 +983,34 @@
       checkedQuestionIds: new Set(),
       editingQuestionContext: null // { sourceGradeId, questionId }
     };
+
+    function setAdminButtonVisibility(visible) {
+      const btn = document.getElementById('toggleAdminBtn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !visible);
+      btn.classList.toggle('flex', visible);
+    }
+
+    function getStudentPortalUrl() {
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+
+    function getAdminPortalUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('admin', ADMIN_PASSWORD);
+      return url.toString();
+    }
+
+    async function copyPortalLink(kind) {
+      const targetUrl = kind === 'admin' ? getAdminPortalUrl() : getStudentPortalUrl();
+      const label = kind === 'admin' ? 'رابط المشرف الخاص' : 'رابط الطلاب';
+      try {
+        await navigator.clipboard.writeText(targetUrl);
+        showToast(`تم نسخ ${label}: ${targetUrl}`, 'success');
+      } catch {
+        showToast(`${label}: ${targetUrl}`, 'info');
+      }
+    }
 
     function resetExamSessionCompletely() {
       if (appState.timerId) {
@@ -1576,6 +1614,9 @@
     // 6. بوابة المشرف المستقلة (استيراد متعدد الصيغ، تعديل، إدارة، طلاب، نتائج)
     // =========================================================================
     function handleHeaderAdminBtn() {
+      if (!appState.adminLinkUnlocked && !appState.isAdmin) {
+        return;
+      }
       if (appState.isAdmin) {
         exitAdminMode();
       } else {
@@ -1592,6 +1633,8 @@
     function submitAdminPassModal() {
       const val = document.getElementById('adminPassField').value.trim();
       if (val === ADMIN_PASSWORD) {
+        appState.adminLinkUnlocked = true;
+        setAdminButtonVisibility(true);
         closeAdminPassModal();
         enterAdminMode();
       } else {
@@ -1602,6 +1645,8 @@
     function enterAdminMode() {
       resetExamSessionCompletely();
       appState.isAdmin = true;
+      appState.adminLinkUnlocked = true;
+      setAdminButtonVisibility(true);
       document.getElementById('toggleAdminIcon').textContent = '🎓';
       document.getElementById('toggleAdminLabel').textContent = 'العودة لبوابة الطالب';
 
@@ -1619,6 +1664,7 @@
       appState.isAdmin = false;
       document.getElementById('toggleAdminIcon').textContent = '🔐';
       document.getElementById('toggleAdminLabel').textContent = 'إدارة المنصة / دخول المشرف';
+      setAdminButtonVisibility(appState.adminLinkUnlocked);
       showMainScreen('login');
       if (appState.currentStudent) {
         populateStudentGradeDropdown(appState.selectedGradeId);
@@ -2788,9 +2834,13 @@
     document.addEventListener('DOMContentLoaded', () => {
       initIsolatedGradeBanks();
       showMainScreen('login');
+      setAdminButtonVisibility(false);
+
       try {
         const params = new URLSearchParams(window.location.search);
         if (params.get('admin') === ADMIN_PASSWORD) {
+          appState.adminLinkUnlocked = true;
+          setAdminButtonVisibility(true);
           enterAdminMode();
         }
       } catch {}
