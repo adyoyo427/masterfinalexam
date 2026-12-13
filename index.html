@@ -35,6 +35,11 @@
     }
     .drag-item { transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
     .drag-item.dragging { opacity: 0.65; transform: scale(1.02); border-color: #38bdf8; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-msg { animation: popIn 0.22s ease forwards; }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
@@ -219,7 +224,7 @@
     <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div>
         <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1.5">
-          وضع المشرف — تحديث تزايدي للجديد فقط + مزامنة Google Sheets
+          وضع المشرف — تحديث الأسئلة الجديدة فقط + عرض فوري
         </span>
         <h2 class="text-xl sm:text-2xl font-black text-white">لوحة التحكم وإدارة المنصة</h2>
       </div>
@@ -244,12 +249,14 @@
     <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border border-sky-500/25">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-sm sm:text-base font-black text-sky-300">☁️ المزامنة السحابية مع Google Sheets (تحديث الجديد فقط تلقائياً)</h3>
-          <p class="text-xs text-slate-400">الإضافة أو التعديل يرسل العناصر الجديدة فقط، وزر <strong>«☁️ رفع الكل»</strong> متاح للمزامنة الكاملة عند الحاجة.</p>
+          <h3 class="text-sm sm:text-base font-black text-sky-300">☁️ المزامنة السحابية الذكية مع Google Sheets (تحديث الجديد فقط)</h3>
+          <p class="text-xs text-slate-400">
+            الأسئلة المعلقة للرفع الآن: <strong id="pendingDeltaBadge" class="text-emerald-300">0 جديد/معدّل، 0 محذوف</strong> — لا يتم إعادة رفع كامل البنك في كل مرة.
+          </p>
         </div>
         <button type="button" onclick="toggleAppsScriptGuideModal(true)"
           class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/35 text-xs font-extrabold cursor-pointer">
-          📋 كود Apps Script
+          📋 كود Apps Script الجديد
         </button>
       </div>
 
@@ -261,13 +268,13 @@
           class="px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer">
           حفظ الرابط
         </button>
-        <button type="button" onclick="pushAllDataToGoogleSheets(false)"
+        <button type="button" onclick="pushDeltaUpdatesToGoogleSheets(false)"
           class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer">
-          ☁️ رفع الكل يدوي
+          ⚡ رفع التحديثات الجديدة فقط
         </button>
         <button type="button" onclick="syncFromGoogleSheets(true)"
           class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 text-xs sm:text-sm font-bold cursor-pointer">
-          🔄 سحب وعرض من Sheets
+          🔄 سحب وعرض فوراً
         </button>
       </div>
       <div id="gsDebugNote" class="text-[11px] text-slate-400"></div>
@@ -356,7 +363,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onclick="importFromPasteTextarea()"
           class="px-7 py-3 rounded-2xl bg-gradient-to-l from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
-          استيراد الأسئلة الجديدة إلى المرحلة المختارة
+          استيراد الأسئلة إلى المرحلة المختارة فقط
         </button>
 
         <div class="flex flex-wrap gap-2">
@@ -365,7 +372,7 @@
             تصدير المرحلة JSON
           </button>
           <button type="button" onclick="exportAllGradesFullJson()"
-            class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">
+            class="px-4 py.2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">
             تصدير جميع المراحل JSON
           </button>
         </div>
@@ -465,7 +472,7 @@
             تحميل نموذج Excel
           </button>
           <label class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
-            رفع وإضافة طلاب جدد (.xlsx / .csv)
+            رفع وإضافة شيت طلاب (.xlsx / .csv)
             <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudentsRosterUpload(event)" class="hidden" />
           </label>
         </div>
@@ -574,170 +581,12 @@
   <div id="appsScriptGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-lg font-black text-white">📋 كود Google Apps Script للتحديث التزايدي (الجديد فقط)</h3>
+        <h3 class="text-lg font-black text-white">📋 كود Google Apps Script (تحديث الأسئلة الجديدة فقط)</h3>
         <button type="button" onclick="toggleAppsScriptGuideModal(false)" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
       </div>
-
-      <pre dir="ltr" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-[11px] sm:text-xs text-emerald-300 overflow-x-auto"><code>const SS = SpreadsheetApp.getActiveSpreadsheet();
-
-function getOrCreateSheet(name, headers) {
-  let sh = SS.getSheetByName(name);
-  if (!sh) {
-    sh = SS.insertSheet(name);
-    if (headers && headers.length) sh.appendRow(headers);
-  }
-  return sh;
-}
-
-function jsonOut(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet(e) {
-  try {
-    const stSheet = getOrCreateSheet('Students', ['Name', 'WhatsApp', 'Password', 'Grade']);
-    const qSheet  = getOrCreateSheet('Questions', ['QuestionId', 'GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
-
-    const stRows = stSheet.getDataRange().getValues();
-    const students = [];
-    for (let i = 1; i &lt; stRows.length; i++) {
-      const [name, phone, password, gradeId] = stRows[i];
-      if (phone || password) {
-        students.push({
-          name: String(name || '').trim(),
-          phone: String(phone || '').trim(),
-          password: String(password || '').trim(),
-          gradeId: String(gradeId || '').trim()
-        });
-      }
-    }
-
-    const qRows = qSheet.getDataRange().getValues();
-    const banks = {};
-    for (let i = 1; i &lt; qRows.length; i++) {
-      const [qId, gradeId, lesson, type, prompt, payloadJson] = qRows[i];
-      if (!gradeId || !prompt) continue;
-      if (!banks[gradeId]) banks[gradeId] = [];
-      let extra = {};
-      try { extra = payloadJson ? JSON.parse(payloadJson) : {}; } catch (_) {}
-      banks[gradeId].push({
-        id: String(qId || extra.id || ('gs_q_' + i)),
-        lesson: String(lesson || 'الدرس الأول'),
-        type: String(type || 'mcq'),
-        prompt: String(prompt || ''),
-        ...extra
-      });
-    }
-
-    return jsonOut({ ok: true, state: { students, banks } });
-  } catch (err) {
-    return jsonOut({ ok: false, error: err.message });
-  }
-}
-
-function upsertStudentRows(sh, incomingStudents) {
-  const data = sh.getDataRange().getValues();
-  const phoneToRow = {};
-  for (let r = 1; r &lt; data.length; r++) {
-    const p = String(data[r][1] || '').trim();
-    if (p) phoneToRow[p] = r + 1;
-  }
-  incomingStudents.forEach(s =&gt; {
-    const p = String(s.phone || '').trim();
-    if (!p) return;
-    const rowVals = [s.name || '', p, s.password || '', s.gradeId || ''];
-    if (phoneToRow[p]) {
-      sh.getRange(phoneToRow[p], 1, 1, 4).setValues([rowVals]);
-    } else {
-      sh.appendRow(rowVals);
-    }
-  });
-}
-
-function upsertQuestionRows(sh, incomingItems) {
-  const data = sh.getDataRange().getValues();
-  const idToRow = {};
-  for (let r = 1; r &lt; data.length; r++) {
-    const qid = String(data[r][0] || '').trim();
-    if (qid) idToRow[qid] = r + 1;
-  }
-  incomingItems.forEach(item =&gt; {
-    const q = item.question || item;
-    const gradeId = item.gradeId || q.gradeId || 'g5';
-    const qid = String(q.id || ('q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
-    const { id, lesson, type, prompt, ...rest } = q;
-    const rowVals = [
-      qid,
-      gradeId,
-      q.lesson || 'الدرس الأول',
-      q.type || 'mcq',
-      q.prompt || '',
-      JSON.stringify(rest)
-    ];
-    if (idToRow[qid]) {
-      sh.getRange(idToRow[qid], 1, 1, 6).setValues([rowVals]);
-    } else {
-      sh.appendRow(rowVals);
-    }
-  });
-}
-
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents || '{}');
-
-    if (body.action === 'upsertStudents' && Array.isArray(body.students)) {
-      const sh = getOrCreateSheet('Students', ['Name', 'WhatsApp', 'Password', 'Grade']);
-      upsertStudentRows(sh, body.students);
-      return jsonOut({ ok: true, count: body.students.length });
-    }
-
-    if (body.action === 'upsertQuestions' && Array.isArray(body.items)) {
-      const sh = getOrCreateSheet('Questions', ['QuestionId', 'GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
-      upsertQuestionRows(sh, body.items);
-      return jsonOut({ ok: true, count: body.items.length });
-    }
-
-    if (body.action === 'replaceStudents' && Array.isArray(body.students)) {
-      const sh = getOrCreateSheet('Students', ['Name', 'WhatsApp', 'Password', 'Grade']);
-      sh.clearContents();
-      sh.appendRow(['Name', 'WhatsApp', 'Password', 'Grade']);
-      body.students.forEach(s =&gt; sh.appendRow([s.name || '', s.phone || '', s.password || '', s.gradeId || '']));
-      return jsonOut({ ok: true });
-    }
-
-    if (body.action === 'replaceQuestions' && body.banks) {
-      const sh = getOrCreateSheet('Questions', ['QuestionId', 'GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
-      sh.clearContents();
-      sh.appendRow(['QuestionId', 'GradeId', 'Lesson', 'Type', 'Prompt', 'PayloadJson']);
-      Object.keys(body.banks).forEach(gradeId =&gt; {
-        (body.banks[gradeId] || []).forEach(q =&gt; {
-          const { id, lesson, type, prompt, ...rest } = q;
-          sh.appendRow([q.id || '', gradeId, q.lesson || 'الدرس الأول', q.type || 'mcq', q.prompt || '', JSON.stringify(rest)]);
-        });
-      });
-      return jsonOut({ ok: true });
-    }
-
-    if (body.action === 'appendResult' && body.result) {
-      const sh = getOrCreateSheet('ExamResults', [
-        'الاسم', 'الواتساب', 'المرحلة', 'الدرس', 'الدرجة', 'الإجمالي', 'النسبة%', 'التقدير', 'التاريخ'
-      ]);
-      const r = body.result;
-      sh.appendRow([
-        r.studentName, r.phone, r.gradeName, r.lesson, r.score, r.total, r.percent, r.gradeLabel, r.date
-      ]);
-      return jsonOut({ ok: true });
-    }
-
-    return jsonOut({ ok: false, error: 'Unknown action' });
-  } catch (err) {
-    return jsonOut({ ok: false, error: err.message });
-  }
-}</code></pre>
-
+      <p class="text-xs sm:text-sm text-slate-300">
+        الصق كود <code class="text-emerald-300">deltaQuestions</code> في محرر Apps Script ثم احفظ واعمل <strong>Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy</strong>.
+      </p>
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button type="button" onclick="toggleAppsScriptGuideModal(false)"
           class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer">
@@ -875,6 +724,8 @@ function doPost(e) {
     const RESULTS_KEY = 'master_ict_results_v1';
     const SCHEDULES_KEY = 'master_ict_schedules_v1';
     const GS_URL_KEY = 'master_ict_gs_webapp_url_v1';
+    const DELTA_UPSERTS_KEY = 'master_ict_pending_q_upserts_v1';
+    const DELTA_DELETED_KEY = 'master_ict_pending_q_deleted_v1';
     const DEFAULT_GS_WEBAPP_URL = '';
 
     const GRADES = [
@@ -897,13 +748,6 @@ function doPost(e) {
           prompt: 'يستخدم نظام تحديد المواقع العالمي GPS .... للاتصال وتحديد المواقع',
           options: ['الطائرات بدون طيار', 'الرادار المخترق للأرض', 'الأقمار الصناعية', 'مقياس المغناطيسية'],
           correctIndex: 2
-        },
-        {
-          id: 'seed_g4_2',
-          lesson: 'المحور الأول - الدرس الأول: أدوات الاستكشافات العلمية',
-          type: 'tf',
-          prompt: 'يستخدم الرادار المخترق للأرض لإيجاد الأجسام المدفونة تحت سطح الأرض',
-          correctBoolean: true
         }
       ],
       g5: [
@@ -914,13 +758,6 @@ function doPost(e) {
           prompt: 'كابل ......... يربط أجهزة الحاسب الآلي بجهاز الراوتر',
           options: ['ذاكرة الفلاش', 'Wi-Fi', 'USB', 'إيثرنت Ethernet'],
           correctIndex: 3
-        },
-        {
-          id: 'seed_g5_2',
-          lesson: 'المحور الأول - الدرس الأول: الأجهزة الملحقة بالحاسب الآلي',
-          type: 'tf',
-          prompt: 'تُقاس سرعة الشبكة أو الاتصال بشبكة الإنترنت بوحدة ميجابيت في الثانية Mbps',
-          correctBoolean: true
         }
       ],
       g6: [
@@ -981,11 +818,6 @@ function doPost(e) {
       ]
     };
 
-    const pendingDelta = {
-      students: new Map(),
-      questions: new Map()
-    };
-
     function getGradeBankKey(gradeId) {
       return `master_ict_qbank_${gradeId}`;
     }
@@ -1011,16 +843,82 @@ function doPost(e) {
       }
     }
 
-    function saveGradeQuestions(gradeId, questionsArray, changedQuestions = []) {
+    function saveGradeQuestions(gradeId, questionsArray) {
       if (!gradeId) return;
       localStorage.setItem(getGradeBankKey(gradeId), JSON.stringify(Array.isArray(questionsArray) ? questionsArray : []));
-      changedQuestions.forEach((q) => {
-        if (q && q.id) {
-          pendingDelta.questions.set(`${gradeId}::${q.id}`, { gradeId, question: q });
-        }
-      });
-      if (changedQuestions.length > 0) {
-        scheduleDeltaPush();
+      refreshAllViewsImmediately();
+    }
+
+    // تتبع الأسئلة الجديدة والمعدّلة والمحذوفة فقط
+    function getPendingUpserts() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELTA_UPSERTS_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePendingUpserts(arr) {
+      localStorage.setItem(DELTA_UPSERTS_KEY, JSON.stringify(arr));
+      updatePendingDeltaBadge();
+    }
+
+    function getPendingDeletedIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELTA_DELETED_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePendingDeletedIds(arr) {
+      localStorage.setItem(DELTA_DELETED_KEY, JSON.stringify(arr));
+      updatePendingDeltaBadge();
+    }
+
+    function markQuestionUpserted(gradeId, questionObj) {
+      if (!questionObj || !questionObj.id) return;
+      const deleted = getPendingDeletedIds().filter((id) => id !== questionObj.id);
+      savePendingDeletedIds(deleted);
+
+      const upserts = getPendingUpserts().filter((item) => item.question?.id !== questionObj.id);
+      upserts.push({ gradeId, question: questionObj });
+      savePendingUpserts(upserts);
+    }
+
+    function markQuestionDeleted(questionId) {
+      if (!questionId) return;
+      const upserts = getPendingUpserts().filter((item) => item.question?.id !== questionId);
+      savePendingUpserts(upserts);
+
+      const deleted = getPendingDeletedIds();
+      if (!deleted.includes(questionId)) {
+        deleted.push(questionId);
+        savePendingDeletedIds(deleted);
+      }
+    }
+
+    function updatePendingDeltaBadge() {
+      const badge = document.getElementById('pendingDeltaBadge');
+      if (!badge) return;
+      const u = getPendingUpserts().length;
+      const d = getPendingDeletedIds().length;
+      badge.textContent = `${u} جديد/معدّل، ${d} محذوف`;
+    }
+
+    function refreshAllViewsImmediately() {
+      updatePendingDeltaBadge();
+      if (appState.isAdmin) {
+        onAdminImportGradeChange();
+        onAdminManageGradeChange();
+        renderStudentsRosterTable();
+      }
+      if (appState.currentStudent) {
+        populateStudentGradeDropdown(appState.selectedGradeId);
+      } else if (document.getElementById('stWhatsappInput')?.value || document.getElementById('stPasswordInput')?.value) {
+        verifyStudentLive();
       }
     }
 
@@ -1066,80 +964,29 @@ function doPost(e) {
         showToast('تم إزالة رابط المزامنة السحابية.', 'info');
         return;
       }
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
-        showToast('تأكد أن الرابط ينتهي بـ /exec وصادر من Google Apps Script.', 'warning');
-      }
       localStorage.setItem(GS_URL_KEY, url);
-      showToast('تم حفظ رابط Google Sheets، جاري السحب والعرض...', 'info');
       syncFromGoogleSheets(true);
     }
 
-    function buildAllBanksMap() {
-      const banks = {};
-      GRADES.forEach((g) => {
-        banks[g.id] = getGradeQuestions(g.id);
-      });
-      return banks;
-    }
-
-    function refreshAllVisibleViewsAfterSync() {
-      if (appState.currentStudent) {
-        populateStudentGradeDropdown(appState.selectedGradeId);
-      } else if (document.getElementById('stWhatsappInput')?.value || document.getElementById('stPasswordInput')?.value) {
-        verifyStudentLive();
-      }
-      if (appState.isAdmin) {
-        onAdminImportGradeChange();
-        onAdminManageGradeChange();
-        renderStudentsRosterTable();
-        populateResultsFilterDropdowns();
-        renderAdminResultsTable();
-      }
-    }
-
     function applyCloudStateToLocal(state) {
-      if (!state || typeof state !== 'object') return false;
-      let changed = false;
+      if (!state || typeof state !== 'object') return;
 
-      if (Array.isArray(state.students)) {
-        const normalizedCloudStudents = state.students
-          .map((s) => ({
-            name: String(s.name || '').trim(),
-            phone: normalizePhone(s.phone || ''),
-            password: normalizePassword(s.password || ''),
-            gradeId: String(s.gradeId || '').trim()
-          }))
-          .filter((s) => s.phone && s.password);
-
-        if (normalizedCloudStudents.length > 0) {
-          localStorage.setItem(STUDENTS_KEY, JSON.stringify(normalizedCloudStudents));
-          changed = true;
-        }
+      if (Array.isArray(state.students) && state.students.length > 0) {
+        localStorage.setItem(STUDENTS_KEY, JSON.stringify(state.students));
       }
 
       if (state.banks && typeof state.banks === 'object') {
-        const hasAnyQuestions = Object.values(state.banks).some((arr) => Array.isArray(arr) && arr.length > 0);
-        if (hasAnyQuestions) {
+        const hasCloudQuestions = Object.values(state.banks).some((arr) => Array.isArray(arr) && arr.length > 0);
+        if (hasCloudQuestions) {
           GRADES.forEach((g) => {
-            if (Array.isArray(state.banks[g.id])) {
+            if (Array.isArray(state.banks[g.id]) && state.banks[g.id].length > 0) {
               localStorage.setItem(getGradeBankKey(g.id), JSON.stringify(state.banks[g.id]));
             }
           });
-          changed = true;
         }
       }
 
-      return changed;
-    }
-
-    let deltaTimer = null;
-    function scheduleDeltaPush() {
-      const url = getGoogleSheetsUrl();
-      if (!url) return;
-      clearTimeout(deltaTimer);
-      deltaTimer = setTimeout(() => {
-        flushPendingDeltaToSheets(true);
-      }, 700);
+      refreshAllViewsImmediately();
     }
 
     async function sendPostToAppsScript(url, payloadObj) {
@@ -1153,9 +1000,9 @@ function doPost(e) {
         if (res && res.ok) {
           try {
             const json = await res.json();
-            return { ok: Boolean(json && json.ok !== false), detail: json?.error || 'تم التأكيد' };
+            return { ok: Boolean(json && json.ok !== false) };
           } catch (_) {
-            return { ok: true, detail: 'تم الإرسال' };
+            return { ok: true };
           }
         }
       } catch (_) {}
@@ -1166,63 +1013,42 @@ function doPost(e) {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: bodyStr
       });
-      return { ok: true, detail: 'تم الإرسال' };
+      return { ok: true };
     }
 
-    async function flushPendingDeltaToSheets(silent = false) {
-      const url = getGoogleSheetsUrl();
-      if (!url) return;
-
-      const studentsBatch = Array.from(pendingDelta.students.values());
-      const questionsBatch = Array.from(pendingDelta.questions.values());
-      if (!studentsBatch.length && !questionsBatch.length) return;
-
-      pendingDelta.students.clear();
-      pendingDelta.questions.clear();
-
-      setCloudStatusUI('syncing', 'تحديث الجديد...');
-      try {
-        if (studentsBatch.length > 0) {
-          await sendPostToAppsScript(url, { action: 'upsertStudents', students: studentsBatch });
-        }
-        if (questionsBatch.length > 0) {
-          await sendPostToAppsScript(url, { action: 'upsertQuestions', items: questionsBatch });
-        }
-        setCloudStatusUI('online', 'متصل بـ Sheets');
-        setGsNote(`تم تحديث الجديد فقط (${studentsBatch.length} طالب، ${questionsBatch.length} سؤال) في ${new Date().toLocaleTimeString('ar-EG')}.`);
-        if (!silent) showToast('تم رفع العناصر الجديدة فقط بنجاح.', 'success');
-      } catch (err) {
-        console.error(err);
-        setCloudStatusUI('local', 'خطأ اتصال');
-        if (!silent) showToast('تعذر تحديث العناصر الجديدة.', 'error');
-      }
-    }
-
-    async function pushAllDataToGoogleSheets(silent = false) {
+    // رفع الأسئلة الجديدة والمعدّلة والمحذوفة فقط
+    async function pushDeltaUpdatesToGoogleSheets(silent = false) {
       const url = getGoogleSheetsUrl();
       if (!url) {
         if (!silent) showToast('أدخل رابط Google Apps Script أولاً.', 'warning');
         return;
       }
 
-      pendingDelta.students.clear();
-      pendingDelta.questions.clear();
-
-      setCloudStatusUI('syncing', 'جاري الرفع الكامل...');
+      const upserts = getPendingUpserts();
+      const deletedIds = getPendingDeletedIds();
       const students = getStudentsRoster();
-      const banks = buildAllBanksMap();
 
+      if (!upserts.length && !deletedIds.length) {
+        await sendPostToAppsScript(url, { action: 'replaceStudents', students });
+        if (!silent) showToast('لا توجد أسئلة جديدة أو معدّلة للرفع؛ تم تحديث قائمة الطلاب فقط.', 'info');
+        return;
+      }
+
+      setCloudStatusUI('syncing', 'جاري رفع الجديد...');
       try {
         await sendPostToAppsScript(url, { action: 'replaceStudents', students });
-        await sendPostToAppsScript(url, { action: 'replaceQuestions', banks });
+        await sendPostToAppsScript(url, { action: 'deltaQuestions', upserts, deletedIds });
+
+        savePendingUpserts([]);
+        savePendingDeletedIds([]);
         setCloudStatusUI('online', 'متصل بـ Sheets');
-        const msg = `تم الرفع اليدوي الكامل (${students.length} طالب والأسئلة) في ${new Date().toLocaleTimeString('ar-EG')}.`;
+        const msg = `تم رفع ${upserts.length} سؤال جديد/معدّل وحذف ${deletedIds.length} فقط (${new Date().toLocaleTimeString('ar-EG')}).`;
         setGsNote(msg);
         if (!silent) showToast(msg, 'success');
       } catch (err) {
         console.error(err);
         setCloudStatusUI('local', 'خطأ اتصال');
-        if (!silent) showToast('تعذر الاتصال برابط Google Sheets.', 'error');
+        if (!silent) showToast('تعذر إرسال التحديثات إلى Google Sheets.', 'error');
       }
     }
 
@@ -1238,20 +1064,16 @@ function doPost(e) {
         const data = await res.json();
         if (data && data.ok && data.state) {
           applyCloudStateToLocal(data.state);
-          refreshAllVisibleViewsAfterSync();
           setCloudStatusUI('online', 'متصل بـ Sheets');
           const stCount = Array.isArray(data.state.students) ? data.state.students.length : 0;
-          setGsNote(`تم السحب والعرض بنجاح — عدد الطلاب في الشيت: ${stCount}`);
-          if (showFeedback) showToast(`تم سحب وعرض البيانات (${stCount} طالب).`, 'success');
-        } else {
-          setCloudStatusUI('online', 'متصل بـ Sheets');
-          if (showFeedback) showToast('تم الاتصال بالشيت.', 'info');
+          const qCount = Object.values(data.state.banks || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+          setGsNote(`تم السحب والعرض فوراً — طلاب الشيت: ${stCount} | أسئلة الشيت: ${qCount}`);
+          if (showFeedback) showToast(`تم سحب ${stCount} طالب و${qCount} سؤال وعرضهم فوراً.`, 'success');
         }
       } catch (err) {
         console.error(err);
         setCloudStatusUI('local', 'وضع محلي');
-        setGsNote('تعذر السحب — تأكد من نشر Apps Script كـ Web app بصلاحية Anyone.');
-        if (showFeedback) showToast('تعذر سحب البيانات من Google Sheets.', 'error');
+        if (showFeedback) showToast('تعذر السحب من Google Sheets.', 'error');
       }
     }
 
@@ -1342,16 +1164,9 @@ function doPost(e) {
       }
     }
 
-    function saveStudentsRoster(list, changedStudents = []) {
+    function saveStudentsRoster(list) {
       localStorage.setItem(STUDENTS_KEY, JSON.stringify(list));
-      changedStudents.forEach((s) => {
-        if (s && s.phone) {
-          pendingDelta.students.set(normalizePhone(s.phone), s);
-        }
-      });
-      if (changedStudents.length > 0) {
-        scheduleDeltaPush();
-      }
+      renderStudentsRosterTable();
     }
 
     function normalizeDigits(val) {
@@ -1954,6 +1769,7 @@ function doPost(e) {
       document.getElementById('toggleAdminLabel').textContent = 'العودة لبوابة الطالب';
 
       document.getElementById('gsWebAppUrlInput').value = getGoogleSheetsUrl();
+      updatePendingDeltaBadge();
       populateAdminGradeSelectors();
       onAdminImportGradeChange();
       onAdminManageGradeChange();
@@ -2182,7 +1998,7 @@ function doPost(e) {
     function appendQuestionsToIsolatedGrade(gradeId, incomingList) {
       if (!gradeId || !Array.isArray(incomingList) || !incomingList.length) return 0;
       const existing = getGradeQuestions(gradeId);
-      const newlyAdded = [];
+      let addedCount = 0;
 
       incomingList.forEach((q) => {
         const cleanLesson = String(q.lesson || 'الدرس الأول').trim() || 'الدرس الأول';
@@ -2190,14 +2006,15 @@ function doPost(e) {
           (ex) => (ex.lesson || '').trim() === cleanLesson && ex.prompt.trim() === q.prompt.trim()
         );
         if (!isDuplicate) {
-          const item = { ...q, lesson: cleanLesson };
-          existing.push(item);
-          newlyAdded.push(item);
+          const newQ = { ...q, lesson: cleanLesson };
+          existing.push(newQ);
+          markQuestionUpserted(gradeId, newQ);
+          addedCount += 1;
         }
       });
 
-      saveGradeQuestions(gradeId, existing, newlyAdded);
-      return newlyAdded.length;
+      saveGradeQuestions(gradeId, existing);
+      return addedCount;
     }
 
     function importFromPasteTextarea() {
@@ -2218,12 +2035,7 @@ function doPost(e) {
 
       const added = appendQuestionsToIsolatedGrade(gradeId, parsed);
       const gradeObj = GRADES.find((g) => g.id === gradeId);
-
-      onAdminImportGradeChange();
-      if (document.getElementById('mngGradeSelect').value === gradeId) {
-        onAdminManageGradeChange();
-      }
-      showToast(`تمت إضافة ${added} سؤال جديد إلى (${gradeObj?.name || gradeId}).`, 'success');
+      showToast(`تمت إضافة ${added} سؤال جديد إلى (${gradeObj?.name || gradeId}) — جاهز للرفع السريع.`, 'success');
     }
 
     async function handleAdminQuestionFilesUpload(event) {
@@ -2269,10 +2081,6 @@ function doPost(e) {
 
       event.target.value = '';
       const gradeObj = GRADES.find((g) => g.id === gradeId);
-      onAdminImportGradeChange();
-      if (document.getElementById('mngGradeSelect').value === gradeId) {
-        onAdminManageGradeChange();
-      }
       showToast(`تم استيراد ${totalAdded} سؤال جديد إلى (${gradeObj?.name || gradeId}).`, 'success');
     }
 
@@ -2538,19 +2346,19 @@ function doPost(e) {
         const idx = list.findIndex((item) => item.id === ctx.questionId);
         if (idx >= 0) list[idx] = updatedQ;
         else list.push(updatedQ);
-        saveGradeQuestions(targetGradeId, list, [updatedQ]);
+        markQuestionUpserted(targetGradeId, updatedQ);
+        saveGradeQuestions(targetGradeId, list);
       } else {
         const oldList = getGradeQuestions(ctx.sourceGradeId).filter((item) => item.id !== ctx.questionId);
-        saveGradeQuestions(ctx.sourceGradeId, oldList, []);
+        saveGradeQuestions(ctx.sourceGradeId, oldList);
         const newList = getGradeQuestions(targetGradeId);
         newList.push(updatedQ);
-        saveGradeQuestions(targetGradeId, newList, [updatedQ]);
+        markQuestionUpserted(targetGradeId, updatedQ);
+        saveGradeQuestions(targetGradeId, newList);
       }
 
       closeEditQuestionModal();
-      onAdminManageGradeChange();
-      onAdminImportGradeChange();
-      showToast('تم حفظ تعديل السؤال وتحديثه في الشيت.', 'success');
+      showToast('تم حفظ تعديل السؤال وتجهيزه للرفع السريع.', 'success');
     }
 
     function onToggleQuestionCheck(qId, checked) {
@@ -2600,23 +2408,20 @@ function doPost(e) {
 
       const gradeId = document.getElementById('mngGradeSelect').value;
       const allQs = getGradeQuestions(gradeId);
-      const changed = [];
+      let updated = 0;
 
       allQs.forEach((q) => {
         if (appState.checkedQuestionIds.has(q.id)) {
           q.lesson = newName;
-          changed.push(q);
+          markQuestionUpserted(gradeId, q);
+          updated += 1;
         }
       });
 
-      saveGradeQuestions(gradeId, allQs, changed);
+      saveGradeQuestions(gradeId, allQs);
       appState.checkedQuestionIds.clear();
       toggleRenameSelectedLessonBar(false);
-      onAdminManageGradeChange();
-      if (document.getElementById('impGradeSelect').value === gradeId) {
-        onAdminImportGradeChange();
-      }
-      showToast(`تم تغيير اسم الدرس لـ ${changed.length} سؤال وتحديث الجديد فقط.`, 'success');
+      showToast(`تم تغيير اسم الدرس لـ ${updated} سؤال إلى «${newName}» بنجاح.`, 'success');
     }
 
     function deleteCheckedQuestions() {
@@ -2625,34 +2430,28 @@ function doPost(e) {
         return;
       }
       const gradeId = document.getElementById('mngGradeSelect').value;
+      appState.checkedQuestionIds.forEach((id) => markQuestionDeleted(id));
       const remaining = getGradeQuestions(gradeId).filter((q) => !appState.checkedQuestionIds.has(q.id));
-      saveGradeQuestions(gradeId, remaining, []);
       appState.checkedQuestionIds.clear();
-      onAdminManageGradeChange();
-      if (document.getElementById('impGradeSelect').value === gradeId) {
-        onAdminImportGradeChange();
-      }
-      showToast('تم حذف الأسئلة المحددة من هذه المرحلة فقط.', 'success');
+      saveGradeQuestions(gradeId, remaining);
+      showToast('تم حذف الأسئلة المحددة وتسجيل حذفها للرفع السريع.', 'success');
     }
 
     function deleteSingleManageQuestion(qId) {
       const gradeId = document.getElementById('mngGradeSelect').value;
+      markQuestionDeleted(qId);
       const remaining = getGradeQuestions(gradeId).filter((q) => q.id !== qId);
-      saveGradeQuestions(gradeId, remaining, []);
       appState.checkedQuestionIds.delete(qId);
-      onAdminManageGradeChange();
+      saveGradeQuestions(gradeId, remaining);
       showToast('تم حذف السؤال.', 'info');
     }
 
     function clearEntireSelectedGradeBank() {
       const gradeId = document.getElementById('mngGradeSelect').value;
       const gradeObj = GRADES.find((g) => g.id === gradeId);
-      saveGradeQuestions(gradeId, [], []);
+      getGradeQuestions(gradeId).forEach((q) => markQuestionDeleted(q.id));
       appState.checkedQuestionIds.clear();
-      onAdminManageGradeChange();
-      if (document.getElementById('impGradeSelect').value === gradeId) {
-        onAdminImportGradeChange();
-      }
+      saveGradeQuestions(gradeId, []);
       showToast(`تم حذف أسئلة (${gradeObj?.name || gradeId}) فقط.`, 'warning');
     }
 
@@ -2749,31 +2548,23 @@ function doPost(e) {
         }
 
         const merged = [...getStudentsRoster()];
-        const deltaList = [];
         let appendedCount = 0;
         let updatedCount = 0;
 
         parsed.forEach((incoming) => {
           const existingIdx = merged.findIndex((s) => normalizePhone(s.phone) === incoming.phone);
           if (existingIdx >= 0) {
-            const prev = merged[existingIdx];
-            const changed = prev.name !== incoming.name || prev.password !== incoming.password || prev.gradeId !== incoming.gradeId;
-            if (changed) {
-              merged[existingIdx] = { ...prev, ...incoming };
-              deltaList.push(merged[existingIdx]);
-              updatedCount += 1;
-            }
+            merged[existingIdx] = { ...merged[existingIdx], ...incoming };
+            updatedCount += 1;
           } else {
             merged.push(incoming);
-            deltaList.push(incoming);
             appendedCount += 1;
           }
         });
 
-        saveStudentsRoster(merged, deltaList);
-        renderStudentsRosterTable();
+        saveStudentsRoster(merged);
         showToast(
-          `تمت إضافة ${appendedCount} طالب جديد${updatedCount > 0 ? ` وتحديث ${updatedCount} مكرر` : ''} (الجديد فقط).`,
+          `تم دمج الشيت بنجاح: إضافة ${appendedCount} طالب جديد${updatedCount > 0 ? ` وتحديث ${updatedCount} مكرر` : ''}.`,
           'success'
         );
       } catch (err) {
@@ -2801,12 +2592,11 @@ function doPost(e) {
       if (idx >= 0) list[idx] = item;
       else list.push(item);
 
-      saveStudentsRoster(list, [item]);
+      saveStudentsRoster(list);
       document.getElementById('addStName').value = '';
       document.getElementById('addStPhone').value = '';
       document.getElementById('addStPass').value = '';
-      renderStudentsRosterTable();
-      showToast('تم حفظ الطالب وتحديث الجديد فقط.', 'success');
+      showToast('تم حفظ حساب الطالب.', 'success');
     }
 
     function openEditStudentModal(phone) {
@@ -2859,39 +2649,37 @@ function doPost(e) {
         return;
       }
 
-      const updated = {
+      list[targetIdx] = {
         ...list[targetIdx],
         name: name || `طالب (${newPhone})`,
         phone: newPhone,
         password,
         gradeId
       };
-      list[targetIdx] = updated;
 
-      saveStudentsRoster(list, [updated]);
+      saveStudentsRoster(list);
       closeEditStudentModal();
-      renderStudentsRosterTable();
-      showToast('تم تعديل بيانات الطالب وتحديث الجديد فقط.', 'success');
+      showToast('تم تعديل بيانات الطالب وحفظها بنجاح.', 'success');
     }
 
     function removeStudentRecord(phone) {
       const clean = normalizePhone(phone);
       const filtered = getStudentsRoster().filter((s) => normalizePhone(s.phone) !== clean);
-      saveStudentsRoster(filtered, []);
-      renderStudentsRosterTable();
+      saveStudentsRoster(filtered);
       showToast('تم حذف الطالب.', 'info');
     }
 
     function clearAllStudentsRoster() {
-      saveStudentsRoster([], []);
-      renderStudentsRosterTable();
+      saveStudentsRoster([]);
       showToast('تم مسح شيت الطلاب.', 'warning');
     }
 
     function renderStudentsRosterTable() {
       const list = getStudentsRoster();
-      document.getElementById('studentsTotalBadge').textContent = list.length;
+      const badge = document.getElementById('studentsTotalBadge');
+      if (badge) badge.textContent = list.length;
       const tbody = document.getElementById('studentsRosterTbody');
+      if (!tbody) return;
       tbody.innerHTML = '';
 
       if (!list.length) {
@@ -2979,4 +2767,137 @@ function doPost(e) {
       const list = getFilteredResults();
       const total = list.length;
       const avg = total > 0 ? Math.round(list.reduce((s, r) => s + Number(r.percent || 0), 0) / total) : 0;
-      const max = total > 0 ? Math.max(...list.map((r) => Number(r.percent || 0))) :
+      const max = total > 0 ? Math.max(...list.map((r) => Number(r.percent || 0))) : 0;
+
+      document.getElementById('statTotalAttempts').textContent = total;
+      document.getElementById('statAvgPercentage').textContent = `${avg}%`;
+      document.getElementById('statMaxPercentage').textContent = `${max}%`;
+
+      const tbody = document.getElementById('adminResultsTbody');
+      tbody.innerHTML = '';
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد نتائج مطابقة.</td></tr>`;
+        return;
+      }
+
+      list.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-bold text-white">${escHtml(r.studentName)}</td>
+          <td class="py-3 px-3 font-mono text-sky-300" dir="ltr">${escHtml(r.phone)}</td>
+          <td class="py-3 px-3">${escHtml(r.gradeName)}</td>
+          <td class="py-3 px-3 text-xs">${escHtml(r.lesson)}</td>
+          <td class="py-3 px-3 font-extrabold text-emerald-300">${r.score} / ${r.total}</td>
+          <td class="py-3 px-3 font-bold">${r.percent}% (${escHtml(r.gradeLabel)})</td>
+          <td class="py-3 px-3 text-xs text-slate-400">${escHtml(r.date)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportResultsExcel() {
+      const list = getFilteredResults();
+      if (!list.length) {
+        showToast('لا توجد نتائج لتصديرها.', 'warning');
+        return;
+      }
+      if (typeof XLSX === 'undefined') return;
+
+      const rows = list.map((r, idx) => ({
+        'م': idx + 1,
+        'اسم الطالب': r.studentName,
+        'رقم الواتساب': r.phone,
+        'الصف الدراسي': r.gradeName,
+        'الدرس': r.lesson,
+        'الدرجة': r.score,
+        'الدرجة النهائية': r.total,
+        'النسبة المئوية (%)': r.percent,
+        'التقدير': r.gradeLabel,
+        'التاريخ': r.date
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'النتائج');
+      XLSX.writeFile(wb, `نتائج_منصة_الماستر_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('تم تصدير ملف النتائج Excel بنجاح.', 'success');
+    }
+
+    function exportResultsJson() {
+      const list = getFilteredResults();
+      downloadJsonBlob(list, `نتائج_منصة_الماستر_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('تم تصدير النتائج بصيغة JSON.', 'success');
+    }
+
+    function clearResultsHistory() {
+      localStorage.setItem(RESULTS_KEY, JSON.stringify([]));
+      renderAdminResultsTable();
+      showToast('تم مسح سجل النتائج.', 'info');
+    }
+
+    function showToast(msg, type = 'info') {
+      const host = document.getElementById('toastHost');
+      const colors = {
+        success: 'bg-emerald-500 text-slate-950',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-400 text-slate-950',
+        info: 'bg-slate-800 text-white border border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-xl transition-opacity duration-200 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escAttr(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initIsolatedGradeBanks();
+      updatePendingDeltaBadge();
+      showMainScreen('login');
+      setAdminButtonVisibility(false);
+
+      const gsUrl = getGoogleSheetsUrl();
+      if (gsUrl) {
+        setCloudStatusUI('syncing', 'جاري السحب...');
+        syncFromGoogleSheets(false);
+      } else {
+        setCloudStatusUI('local', 'وضع محلي');
+      }
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('admin') === ADMIN_PASSWORD) {
+          appState.adminLinkUnlocked = true;
+          setAdminButtonVisibility(true);
+          enterAdminMode();
+        }
+      } catch {}
+
+      setTimeout(() => {
+        const p = document.getElementById('stWhatsappInput')?.value;
+        const pw = document.getElementById('stPasswordInput')?.value;
+        if (p || pw) verifyStudentLive();
+      }, 250);
+    });
+  </script>
+</body>
+</html>
