@@ -1305,30 +1305,43 @@ function doPost(e) {
     }
 
     function authenticateStudent(phoneInput, passInput) {
-      const phone = normalizePhone(phoneInput);
-      const pass = normalizePassword(passInput);
-      if (!phone || !pass) return null;
+  const rawPhone = normalizeDigits(phoneInput).replace(/\D/g, '');
+  const normPhone = normalizePhone(phoneInput);
+  const pass = normalizePassword(passInput);
 
-      const roster = getStudentsRoster();
-      if (roster.length === 0) {
-        if (phone === '01000000000' && pass === '1234') {
-          return { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' };
-        }
-        return null;
-      }
+  if (!rawPhone || !pass) return null;
 
-      const found = roster.find(
-        (st) => normalizePhone(st.phone) === phone && normalizePassword(st.password) === pass
-      );
-      if (!found) return null;
+  const roster = getStudentsRoster();
 
-      return {
-        name: String(found.name || '').trim() || `طالب (${phone})`,
-        phone,
-        gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
-      };
+  if (roster.length === 0) {
+    const isDemoPhone = rawPhone === '01000000000' || rawPhone === '1000000000' || rawPhone === '201000000000';
+    if (isDemoPhone && pass === '1234') {
+      return { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' };
     }
+    return null;
+  }
 
+  const found = roster.find((st) => {
+    const stRaw = normalizeDigits(st.phone).replace(/\D/g, '');
+    const stNorm = normalizePhone(st.phone);
+    const stPass = normalizePassword(st.password);
+
+    const phoneMatch =
+      (normPhone && stNorm && normPhone === stNorm) ||
+      (rawPhone && stRaw && rawPhone === stRaw) ||
+      (rawPhone.length >= 10 && stRaw.length >= 10 && rawPhone.slice(-10) === stRaw.slice(-10));
+
+    return phoneMatch && stPass === pass;
+  });
+
+  if (!found) return null;
+
+  return {
+    name: String(found.name || '').trim() || `طالب (${found.phone || normPhone})`,
+    phone: normalizePhone(found.phone) || normPhone,
+    gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
+  };
+}
     function verifyStudentLive() {
       const phoneVal = document.getElementById('stWhatsappInput').value;
       const passVal = document.getElementById('stPasswordInput').value;
