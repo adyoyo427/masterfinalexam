@@ -1127,7 +1127,7 @@ function doPost(e) {
       }, 900);
     }
 
-   async function pushAllDataToGoogleSheets(silent = false) {
+ async function pushAllDataToGoogleSheets(silent = false) {
   const urlInput = document.getElementById('gsWebAppUrlInput');
   const typedUrl = urlInput ? urlInput.value.trim() : '';
   if (typedUrl && typeof GS_URL_KEY !== 'undefined') {
@@ -1168,26 +1168,40 @@ function doPost(e) {
   const postBody = JSON.stringify({ action: 'saveState', state: statePayload });
 
   try {
-    await fetch(url, {
+    const res = await fetch(url, {
       method: 'POST',
-      mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: postBody
     });
 
-    if (typeof setCloudStatusUI === 'function') {
-      setCloudStatusUI('online', 'متصل بـ Sheets');
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && data.ok === false) {
+        throw new Error(data.error || 'Apps Script returned ok: false');
+      }
+      if (typeof setCloudStatusUI === 'function') setCloudStatusUI('online', 'متصل بـ Sheets');
+      if (!silent && typeof showToast === 'function') showToast(summaryText, 'success');
+      return;
     }
-    if (!silent && typeof showToast === 'function') {
-      showToast(summaryText, 'success');
-    }
+    throw new Error(`HTTP ${res.status}`);
   } catch (err) {
-    console.error('Google Sheets push error:', err);
-    if (typeof setCloudStatusUI === 'function') {
-      setCloudStatusUI('local', 'خطأ اتصال');
-    }
-    if (!silent && typeof showToast === 'function') {
-      showToast('تعذر إرسال البيانات إلى Google Sheets. راجع الرابط وصلاحية Anyone.', 'error');
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: postBody
+      });
+      if (typeof setCloudStatusUI === 'function') setCloudStatusUI('online', 'متصل بـ Sheets');
+      if (!silent && typeof showToast === 'function') {
+        showToast(`${summaryText} (راجع شيت PlatformState للتأكد)`, 'warning');
+      }
+    } catch (fallbackErr) {
+      console.error('Google Sheets push failed:', err, fallbackErr);
+      if (typeof setCloudStatusUI === 'function') setCloudStatusUI('local', 'خطأ اتصال');
+      if (!silent && typeof showToast === 'function') {
+        showToast('فشل الرفع إلى Google Sheets. تحقق من الرابط ونشر Apps Script.', 'error');
+      }
     }
   }
 }
@@ -1329,22 +1343,39 @@ function doPost(e) {
       return normalizeDigits(val).trim();
     }
 
-    function authenticateStudent(phoneInput, passInput) {
+ function authenticateStudent(phoneInput, passInput) {
   const rawPhone = normalizeDigits(phoneInput).replace(/\D/g, '');
   const normPhone = normalizePhone(phoneInput);
-  const pass = normalizePassword(passInput);
+  const pass = normalizeDigits(passInput).trim().toLowerCase();
 
   if (!rawPhone || !pass) return null;
 
-  const roster = getStudentsRoster();
+  const roster = typeof getStudentsRoster === 'function' ? getStudentsRoster() : [];
+  console.log('Roster count:', roster.length, 'Trying phone:', normPhone || rawPhone);
 
-  if (roster.length === 0) {
-    const isDemoPhone = rawPhone === '01000000000' || rawPhone === '1000000000' || rawPhone === '201000000000';
-    if (isDemoPhone && pass === '1234') {
-      return { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' };
-    }
-    return null;
-  }
+  if (!Array.isArray(roster) || roster.length === 0) return null;
+
+  const found = roster.find((st) => {
+    const stRaw = normalizeDigits(st.phone).replace(/\D/g, '');
+    const stNorm = normalizePhone(st.phone);
+    const stPass = normalizeDigits(st.password).trim().toLowerCase();
+
+    const phoneMatch =
+      (normPhone && stNorm && normPhone === stNorm) ||
+      (rawPhone && stRaw && rawPhone === stRaw) ||
+      (rawPhone.length >= 9 && stRaw.length >= 9 && rawPhone.slice(-9) === stRaw.slice(-9));
+
+    return phoneMatch && stPass === pass;
+  });
+
+  if (!found) return null;
+
+  return {
+    name: String(found.name || '').trim() || `طالب (${found.phone || normPhone})`,
+    phone: normalizePhone(found.phone) || normPhone,
+    gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
+  };
+}
 
   const found = roster.find((st) => {
     const stRaw = normalizeDigits(st.phone).replace(/\D/g, '');
@@ -1367,22 +1398,7 @@ function doPost(e) {
     gradeId: GRADES.some((g) => g.id === found.gradeId) ? found.gradeId : ''
   };
 }
-    function verifyStudentLive() {
-      const phoneVal = document.getElementById('stWhatsappInput').value;
-      const passVal = document.getElementById('stPasswordInput').value;
-      const banner = document.getElementById('stVerifyBanner');
-      const selPanel = document.getElementById('stSelectionPanel');
-      const primaryBtn = document.getElementById('stPrimaryBtn');
-
-      if (!phoneVal.trim() && !passVal.trim()) {
-        resetExamSessionCompletely();
-        appState.currentStudent = null;
-        banner.classList.add('hidden');
-        selPanel.classList.add('hidden');
-        primaryBtn.textContent = 'تحقق وفتح الاختبار';
-        updateHeaderStudentBadge();
-        return null;
-      }
+    وverifyStudentLive
 
       const matched = authenticateStudent(phoneVal, passVal);
       banner.classList.remove('hidden');
