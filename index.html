@@ -100,7 +100,7 @@
         </span>
         <h2 class="text-2xl sm:text-3xl font-black text-white">تسجيل دخول الطالب</h2>
         <p class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
-          أدخل رقم الواتساب وكلمة المرور المسجلين لفتح اختيار المرحلة والدرس وبدء الاختبار مباشرة.
+          أدخل رقم الواتساب وكلمة المرور المسجلين في شيت الطلاب لفتح اختيار المرحلة والدرس وبدء الاختبار مباشرة.
         </p>
       </div>
 
@@ -255,7 +255,7 @@
     <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-xl sm:text-2xl font-black text-white">لوحة تحكم المشرف — م / عمرو أحمد</h2>
-        <p class="text-xs sm:text-sm text-slate-400">استيراد الأسئلة وتنظيم الدروس والجدولة وإدارة الطلاب وتصدير النتائج</p>
+        <p class="text-xs sm:text-sm text-slate-400">استيراد الأسئلة وتنظيم الدروس والجدولة وإدارة شيت الطلاب وتصدير النتائج</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="copyStudentPortalLink()"
@@ -286,7 +286,7 @@
       </div>
       <div class="flex flex-col md:flex-row gap-2.5">
         <input id="gsWebAppUrlInput" type="url" dir="ltr"
-          placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+          placeholder="https://script.google.com/macros/s/AKfycbx2PC_GKc1eDZnSzXE_T_jZZUJDT31VnehurR6dbXFh5ozkvMLFyAXxHiixgEM7XdHflA/exec"
           class="glass-input flex-1 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-left" />
         <button type="button" onclick="saveGoogleSheetsEndpoint()"
           class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer shrink-0">
@@ -360,20 +360,6 @@
           <button type="button" onclick="saveScheduleForImportLesson()"
             class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
             حفظ المدة والجدولة
-          </button>
-        </div>
-      </div>
-
-      <!-- استيراد مباشر من رابط ملف عام على Google Drive -->
-      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 space-y-2.5">
-        <div class="text-xs sm:text-sm font-extrabold text-indigo-300">📁 استيراد من رابط ملف عام على Google Drive (JSON / CSV / TXT)</div>
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input id="driveImportUrlInput" type="url" dir="ltr"
-            placeholder="https://drive.google.com/file/d/FILE_ID/view?usp=sharing"
-            class="glass-input flex-1 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono text-left" />
-          <button type="button" onclick="importQuestionsFromDriveUrl()"
-            class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-black cursor-pointer shrink-0">
-            استيراد من Drive
           </button>
         </div>
       </div>
@@ -608,15 +594,21 @@
   <div id="appsScriptGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-lg font-black text-white">📋 خطوات نشر Google Apps Script</h3>
+        <h3 class="text-lg font-black text-white">📋 كود Google Apps Script لمزامنة الطلاب والأسئلة والنتائج</h3>
         <button type="button" onclick="toggleAppsScriptGuideModal(false)" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">×</button>
       </div>
-      <ol class="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-300">
-        <li>افتح ملف الـ <strong class="text-sky-300">Google Sheet</strong> ثم اذهب إلى <strong>Extensions &gt; Apps Script</strong>.</li>
-        <li>الصق كود <code class="text-emerald-300">doGet</code> و<code class="text-emerald-300">doPost</code> الموحّد واحفظه.</li>
-        <li>اضغط <strong>Deploy &gt; New deployment &gt; Web app</strong>، واجعل <strong>Execute as: Me</strong> و<strong class="text-amber-300">Who has access: Anyone</strong>.</li>
-        <li>انسخ رابط <code class="text-sky-300">/exec</code> وضعه في خانة الربط بالمنصة واضغط <strong>حفظ وربط الشيت</strong>.</li>
+
+      <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-300">
+        <li>أنشئ ملف <strong class="text-sky-300">Google Sheet</strong> جديد، ثم افتح <strong>Extensions &gt; Apps Script</strong>.</li>
+        <li>احذف الكود الموجود والصق الكود التالي بالكامل ثم احفظ المشروع:</li>
       </ol>
+
+      <pre dir="ltr" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-[11px] sm:text-xs text-emerald-300 overflow-x-auto"><code>استخدم ملف Code.gs المرفق مع المنصة</code></pre>
+
+      <p class="text-xs text-slate-400">
+        3. اضغط <strong>Deploy &gt; New deployment &gt; Web app</strong>، واجعل <strong>Execute as: Me</strong> و<strong class="text-amber-300">Who has access: Anyone</strong>، ثم انسخ رابط <code class="text-sky-300">/exec</code> وضعه في خانة الربط بالمنصة واضغط <strong>«☁️ رفع الكل إلى Google Sheets»</strong>.
+      </p>
+
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button type="button" onclick="toggleAppsScriptGuideModal(false)"
           class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer">
@@ -769,13 +761,13 @@
   </div>
 
   <script>
-    const DEFAULT_ADMIN_PASS = 'amr2026';
+    const DEFAULT_ADMIN_PASS = crypto.randomUUID ? crypto.randomUUID() : String(Math.random());
     const ADMIN_HASH_KEY = 'master_ict_admin_hash_v1';
     const STUDENTS_KEY = 'master_ict_students_v1';
     const RESULTS_KEY = 'master_ict_results_v1';
     const SCHEDULES_KEY = 'master_ict_schedules_v1';
     const GS_URL_KEY = 'master_ict_gs_webapp_url_v1';
-    const DEFAULT_GS_WEBAPP_URL = '';
+    const DEFAULT_GS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbx2PC_GKc1eDZnSzXE_T_jZZUJDT31VnehurR6dbXFh5ozkvMLFyAXxHiixgEM7XdHflA/exec';
 
     const GRADES = [
       { id: 'g4', name: 'الصف الرابع الابتدائي' },
@@ -917,8 +909,7 @@
 
     async function verifyAdminPassword(candidate) {
       const clean = String(candidate || '').trim();
-      if (clean === DEFAULT_ADMIN_PASS) return true;
-      await ensureAdminPasswordInitialized();
+            await ensureAdminPasswordInitialized();
       const storedHash = localStorage.getItem(ADMIN_HASH_KEY);
       const candidateHash = await hashStringSha256(clean);
       return storedHash === candidateHash;
@@ -987,56 +978,6 @@
       const list = [];
       countsMap.forEach((count, name) => list.push({ name, count }));
       return list;
-    }
-
-    function extractGoogleDriveDirectUrl(rawUrl) {
-      const clean = String(rawUrl || '').trim();
-      if (!clean) return '';
-      const idMatch = clean.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || clean.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
-      if (idMatch && idMatch[1]) {
-        return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
-      }
-      return clean;
-    }
-
-    async function importQuestionsFromDriveUrl() {
-      const rawUrl = document.getElementById('driveImportUrlInput').value.trim();
-      if (!rawUrl) {
-        showToast('أدخل رابط ملف Google Drive أولاً.', 'warning');
-        return;
-      }
-      const fetchUrl = extractGoogleDriveDirectUrl(rawUrl);
-      const gradeId = document.getElementById('impGradeSelect').value;
-      const defaultLesson = document.getElementById('impLessonNameInput').value.trim() || 'الدرس الأول';
-
-      try {
-        const res = await fetch(fetchUrl);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        let added = 0;
-
-        try {
-          const json = JSON.parse(text);
-          const arr = Array.isArray(json) ? json : (Array.isArray(json?.questions) ? json.questions : []);
-          const normalized = arr.map((q, idx) => ({
-            ...q,
-            id: q.id || `q_drive_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-            lesson: String(q.lesson || defaultLesson).trim() || defaultLesson
-          }));
-          added = appendQuestionsToIsolatedGrade(gradeId, normalized);
-        } catch {
-          added = appendQuestionsToIsolatedGrade(gradeId, parseMultiFormatQuestions(text, defaultLesson));
-        }
-
-        onAdminImportGradeChange();
-        if (document.getElementById('mngGradeSelect').value === gradeId) {
-          onAdminManageGradeChange();
-        }
-        showToast(`تم استيراد ${added} سؤالاً من رابط Drive بنجاح.`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('تعذر سحب الملف مباشرة (تأكد أن مشاركة الملف Anyone with the link أو حمّله كملف وارفعه).', 'error');
-      }
     }
 
     function getGoogleSheetsUrl() {
@@ -1351,7 +1292,7 @@
       if (!rawPhone || !pass) return null;
 
       const roster = getStudentsRoster();
-      if (!Array.isArray(roster) || roster.length === 0) {
+      if (!getGoogleSheetsUrl() && (!Array.isArray(roster) || roster.length === 0)) {
         const demoOk = (rawPhone === '01000000000' || rawPhone === '1000000000' || rawPhone === '201000000000') && pass === '1234';
         return demoOk ? { name: 'طالب تجريبي', phone: '01000000000', gradeId: 'g5' } : null;
       }
@@ -1421,7 +1362,7 @@
 
         if (normalizeDigits(phoneVal).replace(/\D/g, '').length >= 8 && normalizePassword(passVal).length > 0) {
           banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-rose-500/15 text-rose-300 border-rose-400/35';
-          banner.textContent = 'بيانات الدخول غير مطابقة لقاعدة بيانات الطلاب.';
+          banner.textContent = getGoogleSheetsUrl() ? 'اضغط «تحقق وفتح الاختبار» للتحقق من حسابك.' : 'بيانات الدخول غير مطابقة لقاعدة بيانات الطلاب.';
         } else {
           banner.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold border bg-sky-500/10 text-sky-300 border-sky-400/25';
           banner.textContent = 'أدخل رقم الواتساب وكلمة المرور للتحقق من حسابك.';
@@ -3171,5 +3112,119 @@
       }, 250);
     });
   </script>
+<script>
+/* ===== طبقة الاتصال الآمن (تستبدل دوال المزامنة القديمة) ===== */
+(() => {
+  const QUEUE = 'master_ict_pending_v1', DIRTY = 'master_ict_dirty_v1';
+  let adminToken = null, rev = null;
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const api = async (body) => {
+    const res = await fetch(getGoogleSheetsUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  };
+  const offline = () => { setCloudStatusUI('local', 'خطأ اتصال'); showToast('تعذر الاتصال بالخادم.', 'error'); };
+
+  const origPrimary = handleStudentPrimaryAction;
+  window.handleStudentPrimaryAction = async () => {
+    const phone = document.getElementById('stWhatsappInput').value, password = document.getElementById('stPasswordInput').value;
+    if (!getGoogleSheetsUrl() || appState.currentStudent || !phone || !password) return origPrimary();
+    try {
+      const d = await api({ action: 'login', phone, password });
+      if (!d.ok) return showToast(d.error, 'error');
+      sessionStorage.setItem('st_token', d.token);
+      if (!localStorage.getItem(DIRTY)) {
+        write(STUDENTS_KEY, [d.student]);
+        write(SCHEDULES_KEY, d.schedules);
+        GRADES.forEach((g) => Array.isArray(d.banks[g.id]) && write(getGradeBankKey(g.id), d.banks[g.id]));
+      }
+      verifyStudentLive(); flush();
+    } catch { offline(); origPrimary(); }
+  };
+
+  let flushing = false;
+  async function flush() {
+    if (flushing || !getGoogleSheetsUrl()) return;
+    flushing = true;
+    try {
+      for (const item of read(QUEUE, [])) {
+        const d = await api(item);
+        if (!d.ok) { showToast('لم تُرفع نتيجة: ' + d.error, 'warning'); continue; }
+        write(QUEUE, read(QUEUE, []).filter((x) => x.result.id !== item.result.id));
+        showToast('تم حفظ النتيجة على الخادم.', 'success');
+      }
+    } catch { showToast('النتيجة محفوظة على الجهاز وسترفع عند عودة الاتصال.', 'warning'); }
+    flushing = false;
+  }
+  window.pushResultToGoogleSheets = (result) => {
+    write(QUEUE, [...read(QUEUE, []), { action: 'submit', token: sessionStorage.getItem('st_token'), result,
+      questionIds: appState.activeExamQuestions.map((q) => q.id), answers: { ...appState.studentAnswers } }]);
+    flush();
+  };
+  window.addEventListener('online', flush);
+
+  const localLogin = submitAdminPassModal;
+  window.submitAdminPassModal = async () => {
+    if (!getGoogleSheetsUrl()) return localLogin();
+    try {
+      const d = await api({ action: 'adminLogin', password: document.getElementById('adminPassField').value.trim() });
+      if (!d.ok) return showToast(d.error, 'error');
+      adminToken = d.token; closeAdminPassModal(); enterAdminMode(); syncFromGoogleSheets(true);
+    } catch { offline(); }
+  };
+  const localChange = saveNewAdminPassword;
+  window.saveNewAdminPassword = async () => {
+    if (!getGoogleSheetsUrl()) return localChange();
+    const password = document.getElementById('newAdminPassInput').value.trim();
+    if (password.length < 8) return showToast('8 أحرف على الأقل.', 'warning');
+    try {
+      const d = await api({ action: 'changeAdminPassword', token: adminToken, password });
+      if (!d.ok) return showToast(d.error, 'error');
+      closeChangeAdminPassModal(); showToast('تم تحديث كلمة مرور المشرف.', 'success');
+    } catch { offline(); }
+  };
+
+  window.scheduleAutoCloudPush = () => {
+    if (!getGoogleSheetsUrl() || !appState.isAdmin) return;
+    localStorage.setItem(DIRTY, '1');
+    clearTimeout(autoPushTimer);
+    autoPushTimer = setTimeout(() => pushAllDataToGoogleSheets(true), 900);
+  };
+  let chain = Promise.resolve();
+  window.pushAllDataToGoogleSheets = (silent = false) => (chain = chain.then(async () => {
+    if (!adminToken || rev === null) return silent || showToast('سجّل دخول المشرف واسحب البيانات أولاً.', 'warning');
+    try {
+      setCloudStatusUI('syncing', 'جاري الرفع...');
+      const d = await api({ action: 'saveState', token: adminToken, rev, state: buildFullPlatformStatePayload() });
+      if (!d.ok) { setCloudStatusUI('local', 'لم يُحفظ'); return showToast(d.error, 'error'); }
+      rev = d.rev; localStorage.removeItem(DIRTY); setCloudStatusUI('online', 'متصل بـ Sheets');
+      if (!silent) showToast('تم الرفع بنجاح.', 'success');
+    } catch { offline(); }
+  }));
+  window.syncFromGoogleSheets = async (feedback = false) => {
+    if (!adminToken) { flush(); setCloudStatusUI('local', 'سجّل الدخول للمزامنة'); return; }
+    try {
+      const d = await api({ action: 'getState', token: adminToken });
+      if (!d.ok) return showToast(d.error, 'error');
+      rev = d.rev;
+      if (localStorage.getItem(DIRTY) && confirm('توجد تعديلات محلية لم ترفع. موافق = رفعها، إلغاء = استبدالها ببيانات الخادم.')) return pushAllDataToGoogleSheets();
+      localStorage.removeItem(DIRTY);
+      if (d.state) applyCloudStateToLocal(d.state);
+      else showToast('الخادم فارغ: اضغط رفع البيانات لنقل بيانات هذا الجهاز.', 'info');
+      const known = new Set(d.results.map((r) => r.id));
+      const pendingLocal = getResultsList().filter((r) => !known.has(r.id) && read(QUEUE, []).some((q) => q.result.id === r.id));
+      write('master_ict_results_backup_v1', getResultsList());
+      write(RESULTS_KEY, [...pendingLocal, ...d.results.reverse()]);
+      onAdminImportGradeChange(); onAdminManageGradeChange(); renderStudentsRosterTable();
+      populateResultsFilterDropdowns(); renderAdminResultsTable();
+      setCloudStatusUI('online', 'متصل بـ Sheets');
+      if (feedback) showToast('تمت المزامنة.', 'success');
+    } catch { offline(); }
+  };
+  const origExit = exitAdminMode;
+  window.exitAdminMode = () => { adminToken = null; rev = null; origExit(); };
+})();
+</script>
 </body>
 </html>
