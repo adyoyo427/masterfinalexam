@@ -286,7 +286,7 @@
       </div>
       <div class="flex flex-col md:flex-row gap-2.5">
         <input id="gsWebAppUrlInput" type="url" dir="ltr"
-          placeholder="https://script.google.com/macros/s/AKfycbx2PC_GKc1eDZnSzXE_T_jZZUJDT31VnehurR6dbXFh5ozkvMLFyAXxHiixgEM7XdHflA/exec"
+          placeholder="https://script.google.com/macros/s/AKfycb.../exec"
           class="glass-input flex-1 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-left" />
         <button type="button" onclick="saveGoogleSheetsEndpoint()"
           class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black cursor-pointer shrink-0">
@@ -3127,20 +3127,28 @@
   const offline = () => { setCloudStatusUI('local', 'خطأ اتصال'); showToast('تعذر الاتصال بالخادم.', 'error'); };
 
   const origPrimary = handleStudentPrimaryAction;
+  const TOKENS = 'master_ict_st_tokens_v1';
+  const phoneKey = (v) => String(v || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(-9);
+  let loggingIn = false;
   window.handleStudentPrimaryAction = async () => {
     const phone = document.getElementById('stWhatsappInput').value, password = document.getElementById('stPasswordInput').value;
-    if (!getGoogleSheetsUrl() || appState.currentStudent || !phone || !password) return origPrimary();
+    if (!getGoogleSheetsUrl() || !phone || !password) return origPrimary();
+    if (loggingIn) return;
+    loggingIn = true;
+    const matched = !!appState.currentStudent;
     try {
       const d = await api({ action: 'login', phone, password });
       if (!d.ok) return showToast(d.error, 'error');
-      sessionStorage.setItem('st_token', d.token);
+      write(TOKENS, { ...read(TOKENS, {}), [phoneKey(d.phone)]: d.token });
       if (!localStorage.getItem(DIRTY)) {
         write(STUDENTS_KEY, [d.student]);
         write(SCHEDULES_KEY, d.schedules);
         GRADES.forEach((g) => Array.isArray(d.banks[g.id]) && write(getGradeBankKey(g.id), d.banks[g.id]));
       }
       verifyStudentLive(); flush();
+      if (matched) origPrimary();
     } catch { offline(); origPrimary(); }
+    finally { loggingIn = false; }
   };
 
   let flushing = false;
@@ -3149,7 +3157,7 @@
     flushing = true;
     try {
       for (const item of read(QUEUE, [])) {
-        const d = await api(item);
+        const d = await api({ ...item, token: read(TOKENS, {})[phoneKey(item.result.phone)] || item.token });
         if (!d.ok) { showToast('لم تُرفع نتيجة: ' + d.error, 'warning'); continue; }
         write(QUEUE, read(QUEUE, []).filter((x) => x.result.id !== item.result.id));
         showToast('تم حفظ النتيجة على الخادم.', 'success');
@@ -3158,7 +3166,7 @@
     flushing = false;
   }
   window.pushResultToGoogleSheets = (result) => {
-    write(QUEUE, [...read(QUEUE, []), { action: 'submit', token: sessionStorage.getItem('st_token'), result,
+    write(QUEUE, [...read(QUEUE, []), { action: 'submit', token: null, result,
       questionIds: appState.activeExamQuestions.map((q) => q.id), answers: { ...appState.studentAnswers } }]);
     flush();
   };
@@ -3220,6 +3228,17 @@
       populateResultsFilterDropdowns(); renderAdminResultsTable();
       setCloudStatusUI('online', 'متصل بـ Sheets');
       if (feedback) showToast('تمت المزامنة.', 'success');
+    } catch { offline(); }
+  };
+  const localClear = clearResultsHistory;
+  window.clearResultsHistory = async () => {
+    if (!getGoogleSheetsUrl()) return localClear();
+    if (!adminToken) return showToast('سجّل دخول المشرف أولاً.', 'warning');
+    if (!confirm('مسح كل النتائج من كل الأجهزة؟ ستُحفظ نسخة في ورقة ResultsArchive.')) return;
+    try {
+      const d = await api({ action: 'clearResults', token: adminToken });
+      if (!d.ok) return showToast(d.error, 'error');
+      localClear();
     } catch { offline(); }
   };
   const origExit = exitAdminMode;
